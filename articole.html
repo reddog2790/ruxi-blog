@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arhiva de articole (281) — Dr. Ruxandra Constantina</title>
+  <meta
+    name="description"
+    content="Toate cele 281 de articole de medicină integrativă, apifitoterapie, prevenție și sănătate verde publicate de Dr. Ruxandra Constantina între 2013 și 2026."
+  />
+  <meta name="theme-color" content="#1F4A38" />
+  <script>try{var t=localStorage.getItem("rc-site-theme");if(t&&t!=="light")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a href="#arhiva-continut" class="sr-only">Sari la lista de articole</a>
+
+  <header class="site-header is-scrolled">
+    <div class="container header__inner">
+      <a href="index.html" class="brand" aria-label="Dr. Ruxandra Constantina — Acasă">
+        <span class="brand__mark" aria-hidden="true">RC</span>
+        <span class="brand__text">
+          <span class="brand__name">Dr. Ruxandra Constantina</span>
+          <span class="brand__role">Medicină de Familie &amp; Apifitoterapie</span>
+        </span>
+      </a>
+
+      <nav class="nav" aria-label="Navigație principală">
+        <a href="index.html" class="nav__link">Acasă</a>
+        <a href="index.html#servicii" class="nav__link">Servicii</a>
+        <a href="articole.html" class="nav__link is-active">Arhivă (281)</a>
+        <a href="index.html#emisiuni" class="nav__link">Emisiuni</a>
+        <a href="index.html#contact" class="nav__link">Contact</a>
+      </nav>
+
+      <div class="header__actions">
+        <button type="button" class="theme-btn" data-theme-cycle aria-label="Schimbă tema"></button>
+        <a href="index.html#consultatii-online" class="btn btn--primary btn--sm">Consultație online</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="arhiva-continut">
+    <section class="archive-hero">
+      <div class="container">
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <a href="index.html">Acasă</a>
+          <span aria-hidden="true">/</span>
+          <span>Arhivă articole</span>
+        </nav>
+        <span class="eyebrow">Colecție completă 2013–2026</span>
+        <h1 class="section-heading">Toate cele 281 de articole medicale</h1>
+        <p class="section-lead">
+          Fiecare articol importat de pe blogspot are acum propria pagină curată, rapidă
+          și ușor de citit în modul luminos, întunecat sau cu contrast ridicat.
+        </p>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top: 2.25rem;">
+      <div class="container">
+        <div class="archive-toolbar">
+          <div class="filter-pills" id="archive-cat-filters" role="tablist" aria-label="Filtrează după categorie"></div>
+          <div class="archive-toolbar__right">
+            <label for="archive-year-select" class="sr-only">Filtrează după an</label>
+            <select id="archive-year-select" class="archive-select">
+              <option value="toate">Toți anii (281)</option>
+            </select>
+            <div class="search-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              <label for="archive-search" class="sr-only">Caută în toate articolele</label>
+              <input type="search" id="archive-search" placeholder="Caută titlu, plantă, afecțiune..." autocomplete="off" />
+            </div>
+          </div>
+        </div>
+
+        <p class="archive-count" id="archive-count" aria-live="polite"></p>
+        <div class="archive-results-grid" id="archive-results-grid"></div>
+        <nav class="pagination" id="archive-pagination" aria-label="Paginare articole"></nav>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-bottom">
+        <span>© <span id="yr">2026</span> Dr. Ruxandra Constantina. Toate drepturile rezervate.</span>
+        <div class="theme-segmented" role="group" aria-label="Alege tema de afișare">
+          <button type="button" data-set-theme="light">Luminos</button>
+          <button type="button" data-set-theme="dark">Întunecat</button>
+          <button type="button" data-set-theme="contrast">Contrast</button>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script src="theme.js"></script>
+  <script src="articles-index.js"></script>
+  <script>
+    (() => {
+      const posts = window.ARCHIVE_POSTS || [];
+      const years = window.ARCHIVE_YEARS || [];
+      const PER_PAGE = 18;
+      const CATEGORIES = [
+        { id: "toate", label: "Toate" },
+        { id: "sanatate-verde", label: "Sănătate verde" },
+        { id: "farmacia-verde", label: "Farmacia verde" },
+        { id: "preventie", label: "Prevenție & Imunitate" },
+        { id: "noutati", label: "Noutăți" },
+      ];
+
+      const params = new URLSearchParams(window.location.search);
+      const state = {
+        cat: params.get("cat") || "toate",
+        year: params.get("an") || "toate",
+        query: params.get("q") || "",
+        page: Math.max(1, parseInt(params.get("p") || "1", 10) || 1),
+      };
+
+      const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      const esc = (s) => String(s || "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+
+      const yearSel = document.getElementById("archive-year-select");
+      years.forEach((y) => {
+        const opt = document.createElement("option");
+        opt.value = y.year;
+        opt.textContent = `${y.year} (${y.count})`;
+        yearSel.appendChild(opt);
+      });
+      yearSel.value = state.year;
+
+      const searchEl = document.getElementById("archive-search");
+      searchEl.value = state.query;
+
+      function renderCats() {
+        const el = document.getElementById("archive-cat-filters");
+        el.innerHTML = CATEGORIES.map((c) => `
+          <button type="button" class="pill ${state.cat === c.id ? "is-active" : ""}" role="tab" aria-selected="${state.cat === c.id}" data-cat="${c.id}">${c.label}</button>
+        `).join("");
+        el.querySelectorAll("[data-cat]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.cat = btn.dataset.cat;
+            state.page = 1;
+            renderCats();
+            renderList();
+          });
+        });
+      }
+
+      function renderList() {
+        const q = norm(state.query.trim());
+        const filtered = posts.filter((p) => {
+          if (state.cat !== "toate" && p.c !== state.cat) return false;
+          if (state.year !== "toate" && String(p.y) !== String(state.year)) return false;
+          if (!q) return true;
+          return norm([p.t, p.e, p.cl, ...(p.g || [])].join(" ")).includes(q);
+        });
+
+        const totalPages = Math.max(1, Math.ceil(filtered.length / PER_PAGE));
+        if (state.page > totalPages) state.page = totalPages;
+        const start = (state.page - 1) * PER_PAGE;
+        const slice = filtered.slice(start, start + PER_PAGE);
+
+        document.getElementById("archive-count").textContent =
+          filtered.length === 1
+            ? "1 articol găsit"
+            : `${filtered.length} articole găsite · Pagina ${state.page} din ${totalPages}`;
+
+        const grid = document.getElementById("archive-results-grid");
+        if (!slice.length) {
+          grid.innerHTML = `
+            <div class="empty-state">
+              <p style="margin:0 0 0.85rem;font-weight:600;">Nu există articole care să corespundă filtrelor alese.</p>
+              <button type="button" class="btn btn--secondary btn--sm" id="reset-arc">Resetează filtrele</button>
+            </div>`;
+          document.getElementById("reset-arc")?.addEventListener("click", () => {
+            state.cat = "toate";
+            state.year = "toate";
+            state.query = "";
+            state.page = 1;
+            yearSel.value = "toate";
+            searchEl.value = "";
+            renderCats();
+            renderList();
+          });
+        } else {
+          grid.innerHTML = slice.map((p) => `
+            <a class="archive-card" href="${esc(p.u)}">
+              <div class="article-meta">
+                <span class="cat-badge">${esc(p.cl)}</span>
+                <span>${esc(p.r)} min</span>
+              </div>
+              <h2 class="archive-card__title">${esc(p.t)}</h2>
+              <p class="archive-card__excerpt">${esc(p.e)}</p>
+              <div class="archive-card__footer">
+                <span>${esc(p.d)}</span>
+                <span class="archive-card__cta">Citește →</span>
+              </div>
+            </a>
+          `).join("");
+        }
+
+        const pag = document.getElementById("archive-pagination");
+        if (totalPages <= 1) {
+          pag.innerHTML = "";
+        } else {
+          let html = `<button type="button" class="pag-btn" data-page="${state.page - 1}" ${state.page === 1 ? "disabled" : ""}>← Înapoi</button>`;
+          const from = Math.max(1, state.page - 2);
+          const to = Math.min(totalPages, from + 4);
+          for (let i = from; i <= to; i++) {
+            html += `<button type="button" class="pag-btn ${i === state.page ? "is-active" : ""}" data-page="${i}">${i}</button>`;
+          }
+          html += `<button type="button" class="pag-btn" data-page="${state.page + 1}" ${state.page === totalPages ? "disabled" : ""}>Înainte →</button>`;
+          pag.innerHTML = html;
+          pag.querySelectorAll("[data-page]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const target = parseInt(btn.dataset.page, 10);
+              if (target >= 1 && target <= totalPages && target !== state.page) {
+                state.page = target;
+                renderList();
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }
+            });
+          });
+        }
+      }
+
+      yearSel.addEventListener("change", () => {
+        state.year = yearSel.value;
+        state.page = 1;
+        renderList();
+      });
+
+      let timer = null;
+      searchEl.addEventListener("input", () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          state.query = searchEl.value;
+          state.page = 1;
+          renderList();
+        }, 120);
+      });
+
+      document.getElementById("yr").textContent = String(new Date().getFullYear());
+      renderCats();
+      renderList();
+    })();
+  </script>
+</body>
+</html>

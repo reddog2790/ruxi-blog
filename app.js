@@ -190,6 +190,54 @@
     });
   }
 
+  // Merge live CMS posts (from articles-index.js) ahead of curated homepage articles
+  function syncLiveArticlesAndCounts() {
+    const allArchive = Array.isArray(window.ARCHIVE_POSTS) ? window.ARCHIVE_POSTS : [];
+    const cmsEntries = allArchive.filter((p) => typeof p.u === "string" && p.u.startsWith("articol/cms-"));
+
+    if (cmsEntries.length > 0) {
+      const mapped = cmsEntries.map((p, idx) => ({
+        id: `cms-${idx}-${p.u}`,
+        featured: idx === 0,
+        directOpen: true,
+        title: p.t,
+        category: p.c || "sanatate-verde",
+        categoryLabel: p.cl || "Sănătate verde",
+        date: p.d || "",
+        readTime: `${p.r || 1} min citire`,
+        image: p.i || "assets/post-integrative.jpg",
+        tags: p.g || [],
+        excerpt: p.e || "",
+        originalUrl: p.o || p.u,
+        nativeUrl: p.u,
+        paragraphs: p.e ? [p.e] : [],
+        takeaways: [],
+      }));
+
+      data.articles.forEach((a) => {
+        a.featured = false;
+      });
+      data.articles = [...mapped, ...data.articles];
+    }
+
+    if (Array.isArray(window.ARCHIVE_YEARS) && window.ARCHIVE_YEARS.length > 0) {
+      data.archiveStats = window.ARCHIVE_YEARS;
+    }
+
+    if (allArchive.length > 0) {
+      const total = String(allArchive.length);
+      document.querySelectorAll(".stat__value").forEach((el) => {
+        if (/^\d{3}$/.test(el.textContent.trim())) el.textContent = total;
+      });
+      document.querySelectorAll(".sidebar-note strong, #articole .section-lead strong").forEach((el) => {
+        el.textContent = el.textContent.replace(/\b\d{3}\b/, total);
+      });
+      document.querySelectorAll("a[href='articole.html'] span, .mobile-nav__link[href='articole.html']").forEach((el) => {
+        el.textContent = el.textContent.replace(/\b\d{3}\b/, total);
+      });
+    }
+  }
+
   // Render Featured & Grid Articles
   function renderArticles() {
     const featuredSlot = document.getElementById("featured-article-slot");
@@ -281,7 +329,15 @@
       .join("");
 
     document.querySelectorAll("[data-open-article]").forEach((el) => {
-      const handler = () => openArticleModal(el.dataset.openArticle);
+      const handler = () => {
+        const id = el.dataset.openArticle;
+        const found = data.articles.find((a) => a.id === id);
+        if (found && found.directOpen && found.nativeUrl) {
+          window.location.href = found.nativeUrl;
+          return;
+        }
+        openArticleModal(id);
+      };
       el.addEventListener("click", handler);
       el.addEventListener("keydown", (e) => {
         if (e.key === "Enter" || e.key === " ") {
@@ -701,6 +757,7 @@
   const yearEl = document.getElementById("current-year");
   if (yearEl) yearEl.textContent = String(new Date().getFullYear());
 
+  syncLiveArticlesAndCounts();
   renderServices();
   renderCategoryFilters();
   renderArticles();

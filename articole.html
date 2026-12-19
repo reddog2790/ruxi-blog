@@ -130,6 +130,15 @@
       const esc = (s) => String(s || "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 
       const yearSel = document.getElementById("archive-year-select");
+      if (posts.length > 0) {
+        const total = String(posts.length);
+        yearSel.options[0].textContent = `Toți anii (${total})`;
+        document.title = `Arhiva de articole (${total}) — Dr. Ruxandra Constantina`;
+        const h1 = document.querySelector(".archive-hero h1");
+        if (h1) h1.textContent = h1.textContent.replace(/\b\d{3}\b/, total);
+        const navArc = document.querySelector('.nav__link.is-active');
+        if (navArc) navArc.textContent = `Arhivă (${total})`;
+      }
       years.forEach((y) => {
         const opt = document.createElement("option");
         opt.value = y.year;

@@ -1,5 +1,6 @@
 backend:
-  name: git-gateway
+  name: github
+  repo: reddog2790/ruxi-blog
   branch: main
 
 locale: "ro"

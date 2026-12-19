@@ -1,0 +1,11 @@
+[build]
+  command = "python3 scripts/build_cms.py"
+  publish = "."
+
+[build.environment]
+  PYTHON_VERSION = "3.11"
+
+[[headers]]
+  for = "/admin/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"

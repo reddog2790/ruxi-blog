@@ -1,0 +1,108 @@
+backend:
+  name: git-gateway
+  branch: main
+
+locale: "ro"
+site_url: "https://www.ruxandraconstantina.ro"
+display_url: "https://www.ruxandraconstantina.ro"
+
+media_folder: "assets/uploads"
+public_folder: "/assets/uploads"
+
+# Articolele noi scrise în Decap CMS se salvează în content/posts/*.md
+# Scriptul scripts/build_cms.py le transformă automat în pagini HTML în articol/
+# și actualizează articles-index.js + sitemap.xml la fiecare publicare.
+collections:
+  - name: "posts"
+    label: "Articole noi"
+    label_singular: "Articol"
+    description: "Scrie și publică articole noi pe site (similar cu Blogspot)."
+    folder: "content/posts"
+    create: true
+    slug: "{{year}}-{{month}}-{{slug}}"
+    extension: "md"
+    format: "frontmatter"
+    summary: "{{title}} — {{date}}"
+    sortable_fields: ["date", "title", "category"]
+    fields:
+      - label: "Titlu articol"
+        name: "title"
+        widget: "string"
+        hint: "Titlul afișat pe site și în Google"
+      - label: "Data publicării"
+        name: "date"
+        widget: "datetime"
+        date_format: "YYYY-MM-DD"
+        time_format: false
+        format: "YYYY-MM-DD"
+      - label: "Categorie"
+        name: "category"
+        widget: "select"
+        default: "sanatate-verde"
+        options:
+          - { label: "Sănătate verde", value: "sanatate-verde" }
+          - { label: "Farmacia verde", value: "farmacia-verde" }
+          - { label: "Prevenție & Imunitate", value: "preventie" }
+          - { label: "Noutăți", value: "noutati" }
+      - label: "Imagine de copertă (opțional)"
+        name: "image"
+        widget: "image"
+        required: false
+        hint: "Încarcă o fotografie orizontală (16:9 recomandat)."
+      - label: "Rezumat scurt"
+        name: "excerpt"
+        widget: "text"
+        required: false
+        hint: "1–2 propoziții afișate în lista de articole și în rezultatele Google."
+      - label: "Etichete (tags)"
+        name: "tags"
+        widget: "list"
+        required: false
+        default: []
+        hint: "Ex: imunitate, apifitoterapie, iarnă"
+      - label: "Ciornă (ascuns de pe site)"
+        name: "draft"
+        widget: "boolean"
+        default: false
+        required: false
+      - label: "Conținut articol"
+        name: "body"
+        widget: "markdown"
+        hint: "Folosește bara de unelte pentru titluri, text îngroșat, liste, linkuri sau imagini."
+
+  - name: "settings"
+    label: "Setări site & Contact"
+    description: "Modifică adresa cabinetului principal, telefonul, e-mailul sau orarul fără să editezi cod."
+    files:
+      - name: "contact"
+        label: "Date de contact și program"
+        file: "content/settings.json"
+        fields:
+          - label: "Adresa cabinetului principal"
+            name: "cabinetAddress"
+            widget: "string"
+            required: false
+            hint: "Se afișează automat în cardul Cabinet principal din secțiunea Contact."
+          - label: "Telefon cabinet principal & online"
+            name: "cabinetPhone"
+            widget: "string"
+            default: "0734 410 417"
+          - label: "Orar cabinet principal & online"
+            name: "cabinetSchedule"
+            widget: "string"
+            required: false
+            hint: "Ex: Luni–Vineri 09:00–17:00 (cu programare)"
+          - label: "Telefon locație parteneră (Centrul Medical Dr. Furtună Dan)"
+            name: "clinicPhone"
+            widget: "string"
+            default: "021 9637"
+          - label: "Orar locație parteneră"
+            name: "clinicSchedule"
+            widget: "string"
+            required: false
+            hint: "Ex: Marți & Joi 10:00–14:00"
+          - label: "E-mail public de contact"
+            name: "contactEmail"
+            widget: "string"
+            required: false
+            hint: "Dacă este completat, apare automat în secțiunea Contact."

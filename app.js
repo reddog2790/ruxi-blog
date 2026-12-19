@@ -649,14 +649,33 @@
     });
   }
 
-  // Optional editable schedule & email sync from data.js
+  // Optional editable schedule, address, phones & email sync (from data.js + Decap CMS settings-override.js)
   function initContactConfig() {
+    const overrides = window.SITE_SETTINGS || {};
     const emailEl = document.getElementById("email-info-text");
     const schedEl = document.getElementById("schedule-info-text");
-    const email = (data.brand.contactEmail || "").trim();
-    const clinicSched = (data.brand.clinicSchedule || "").trim();
-    const cabinetSched = (data.brand.cabinetSchedule || "").trim();
-    const cabinetAddr = (data.brand.cabinetAddress || "").trim();
+    const email = (overrides.contactEmail || data.brand.contactEmail || "").trim();
+    const clinicSched = (overrides.clinicSchedule || data.brand.clinicSchedule || "").trim();
+    const cabinetSched = (overrides.cabinetSchedule || data.brand.cabinetSchedule || "").trim();
+    const cabinetAddr = (overrides.cabinetAddress || data.brand.cabinetAddress || "").trim();
+    const cabPhone = (overrides.cabinetPhone || "").trim();
+    const cliPhone = (overrides.clinicPhone || "").trim();
+
+    if (cabPhone && cabPhone !== data.brand.cabinetPhone) {
+      const telHref = "tel:" + cabPhone.replace(/[^\d+]/g, "");
+      document.querySelectorAll(`a[href="${data.brand.cabinetPhoneHref}"]`).forEach((a) => {
+        a.href = telHref;
+        a.innerHTML = a.innerHTML.replaceAll(data.brand.cabinetPhone, esc(cabPhone));
+      });
+    }
+
+    if (cliPhone && cliPhone !== data.brand.clinicPhone) {
+      const telHref = "tel:" + cliPhone.replace(/[^\d+]/g, "");
+      document.querySelectorAll(`a[href="${data.brand.clinicPhoneHref}"]`).forEach((a) => {
+        a.href = telHref;
+        a.innerHTML = a.innerHTML.replaceAll(data.brand.clinicPhone, esc(cliPhone));
+      });
+    }
 
     if (cabinetAddr) {
       const row = document.getElementById("cabinet-address-row");

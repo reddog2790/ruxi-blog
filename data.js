@@ -331,8 +331,8 @@ window.SITE_DATA = {
       id: "tratament-naturist-diabet",
       featured: false,
       title: "Sprijin naturist și stil de viață în diabetul zaharat",
-      category: "noutati",
-      categoryLabel: "Noutăți",
+      category: "sanatate-verde",
+      categoryLabel: "Sănătate verde",
       date: "Articol popular",
       readTime: "5 min citire",
       image: "assets/post-integrative.jpg",
@@ -383,12 +383,14 @@ window.SITE_DATA = {
     {
       title: "Hipertensiune arterială (HTA)",
       desc: "Remedii complementare și prevenție cardiovasculară",
-      articleId: "remedii-naturiste-hipertensiune",
+      url: "articol/2017-07-bolile-cardiovasculare-hipertensiunea.html",
+      internal: true,
     },
     {
       title: "Diabet zaharat",
       desc: "Nutriție echilibrată și monitorizare medicală integrată",
-      articleId: "tratament-naturist-diabet",
+      url: "articol/2013-02-tratament-naturist-pentru-diabet.html",
+      internal: true,
     },
     {
       title: "Infecția cu Helicobacter pylori",
@@ -399,12 +401,14 @@ window.SITE_DATA = {
     {
       title: "Silvoterapia",
       desc: "Terapia naturii pentru reducerea stresului și regenerare",
-      articleId: "silvoterapia-trup-si-suflet",
+      url: "articol/2022-06-silvoterapia-terapia-pentru-trup-si.html",
+      internal: true,
     },
     {
       title: "Detoxifiere de primăvară",
       desc: "Pași siguri și blânzi pentru revitalizarea organismului",
-      articleId: "detox-de-primavara",
+      url: "articol/2022-04-pasi-pentru-detox-de-primavara.html",
+      internal: true,
     },
   ],
 

@@ -25,7 +25,9 @@
   let state = {
     category: "toate",
     query: "",
+    page: 1,
   };
+  const HOME_PER_PAGE = 8;
 
   let lastFocusedEl = null;
 
@@ -73,6 +75,8 @@
       m.classList.remove("is-open");
       m.setAttribute("aria-hidden", "true");
     });
+    const vidBody = document.getElementById("video-modal-body");
+    if (vidBody) vidBody.innerHTML = "";
     document.body.classList.remove("modal-open");
     if (lastFocusedEl && typeof lastFocusedEl.focus === "function") {
       lastFocusedEl.focus();
@@ -147,13 +151,8 @@
     if (bookBtn) {
       bookBtn.addEventListener("click", () => {
         closeAllModals();
-        const select = document.getElementById("bf-type");
-        if (select) {
-          const match = Array.from(select.options).find((o) =>
-            normalize(o.value).includes(normalize(srv.title.split(" ")[0]))
-          );
-          if (match) select.value = match.value;
-        }
+        const chip = document.querySelector(`[data-consult-type*="${srv.title.split(" ")[0]}"]`);
+        if (chip) chip.click();
         document.getElementById("consultatii-online")?.scrollIntoView({ behavior: "smooth" });
       });
     }
@@ -184,20 +183,19 @@
     container.querySelectorAll("[data-category]").forEach((btn) => {
       btn.addEventListener("click", () => {
         state.category = btn.dataset.category;
+        state.page = 1;
         renderCategoryFilters();
         renderArticles();
       });
     });
   }
 
-  // Merge live CMS posts (from articles-index.js) ahead of curated homepage articles
+  // Merge live archive (all 282 posts from articles-index.js) as the single source of truth for Home
   function syncLiveArticlesAndCounts() {
     const allArchive = Array.isArray(window.ARCHIVE_POSTS) ? window.ARCHIVE_POSTS : [];
-    const cmsEntries = allArchive.filter((p) => typeof p.u === "string" && p.u.startsWith("articol/cms-"));
-
-    if (cmsEntries.length > 0) {
-      const mapped = cmsEntries.map((p, idx) => ({
-        id: `cms-${idx}-${p.u}`,
+    if (allArchive.length > 0) {
+      data.articles = allArchive.map((p, idx) => ({
+        id: `arc-${idx}-${p.u}`,
         featured: idx === 0,
         directOpen: true,
         title: p.t,
@@ -213,11 +211,6 @@
         paragraphs: p.e ? [p.e] : [],
         takeaways: [],
       }));
-
-      data.articles.forEach((a) => {
-        a.featured = false;
-      });
-      data.articles = [...mapped, ...data.articles];
     }
 
     if (Array.isArray(window.ARCHIVE_YEARS) && window.ARCHIVE_YEARS.length > 0) {
@@ -235,13 +228,24 @@
       document.querySelectorAll("a[href='articole.html'] span, .mobile-nav__link[href='articole.html']").forEach((el) => {
         el.textContent = el.textContent.replace(/\b\d{3}\b/, total);
       });
+      const ctaSub = document.getElementById("archive-cta-sub");
+      if (ctaSub) {
+        ctaSub.textContent = `Toate cele ${total} de articole (2013–2026) — filtrate pe an, categorie și căutare rapidă.`;
+      }
+    }
+
+    const epCount = Array.isArray(window.SITE_EPISODES) ? window.SITE_EPISODES.length : 0;
+    const epBtn = document.querySelector("#all-episodes-btn span");
+    if (epBtn && epCount > 0) {
+      epBtn.textContent = `Vezi toate emisiunile (${epCount})`;
     }
   }
 
-  // Render Featured & Grid Articles
+  // Render Featured & Paginated Grid Articles (8 per page on Home)
   function renderArticles() {
     const featuredSlot = document.getElementById("featured-article-slot");
     const grid = document.getElementById("articles-grid");
+    const pagEl = document.getElementById("home-articles-pagination");
     if (!featuredSlot || !grid) return;
 
     const q = normalize(state.query.trim());
@@ -256,18 +260,18 @@
     });
 
     const showFeatured =
-      state.category === "toate" && !q && filtered.some((a) => a.featured);
+      state.category === "toate" && !q && state.page === 1 && filtered.length > 0;
 
     if (showFeatured) {
-      const featured = filtered.find((a) => a.featured);
+      const featured = filtered[0];
       featuredSlot.innerHTML = `
         <article class="featured-article" data-open-article="${esc(featured.id)}" tabindex="0" role="button" aria-label="Citește articolul recomandat: ${esc(featured.title)}">
           <div class="featured-article__media">
-            <img src="${esc(featured.image)}" alt="${esc(featured.title)}" loading="lazy" />
+            <img src="${esc(featured.image)}" alt="${esc(featured.title)}" loading="lazy" onerror="this.onerror=null;this.src='assets/post-integrative.jpg';" />
           </div>
           <div class="featured-article__body">
             <div class="article-meta">
-              <span class="cat-badge">Articol recomandat</span>
+              <span class="cat-badge">Cel mai nou articol</span>
               <span>${esc(featured.date)}</span>
               <span>· ${esc(featured.readTime)}</span>
             </div>
@@ -283,17 +287,32 @@
       featuredSlot.innerHTML = "";
     }
 
-    const list = showFeatured ? filtered.filter((a) => !a.featured) : filtered;
+    const pool = state.category === "toate" && !q ? filtered.slice(1) : filtered;
+    const totalPages = Math.max(1, Math.ceil(pool.length / HOME_PER_PAGE));
+    if (state.page > totalPages) state.page = totalPages;
+    const start = (state.page - 1) * HOME_PER_PAGE;
+    const list = pool.slice(start, start + HOME_PER_PAGE);
 
-    if (list.length === 0) {
-      grid.innerHTML = `
-        <div class="empty-state">
-          <p style="margin: 0 0 0.9rem; font-weight: 600;">Nu am găsit articole pentru căutarea selectată.</p>
-          <button type="button" class="btn btn--secondary btn--sm" id="reset-filters-btn">Resetează filtrele</button>
-        </div>`;
+    if (filtered.length === 0) {
+      if (pagEl) pagEl.innerHTML = "";
+      if (state.category === "noutati" && !q) {
+        grid.innerHTML = `
+          <div class="empty-state">
+            <p style="margin: 0 0 0.65rem; font-weight: 600;">Momentan nu sunt articole noi în categoria Noutăți.</p>
+            <p style="margin: 0 0 1rem; font-size: 0.9rem; color: var(--ink-muted);">Articolele publicate de acum încolo vor apărea aici.</p>
+            <button type="button" class="btn btn--secondary btn--sm" id="reset-filters-btn">Vezi toate articolele</button>
+          </div>`;
+      } else {
+        grid.innerHTML = `
+          <div class="empty-state">
+            <p style="margin: 0 0 0.9rem; font-weight: 600;">Nu am găsit articole pentru căutarea selectată.</p>
+            <button type="button" class="btn btn--secondary btn--sm" id="reset-filters-btn">Resetează filtrele</button>
+          </div>`;
+      }
       document.getElementById("reset-filters-btn")?.addEventListener("click", () => {
         state.category = "toate";
         state.query = "";
+        state.page = 1;
         const searchInput = document.getElementById("article-search");
         if (searchInput) searchInput.value = "";
         renderCategoryFilters();
@@ -307,7 +326,7 @@
         (art) => `
         <article class="article-card" data-open-article="${esc(art.id)}" tabindex="0" role="button" aria-label="Citește articolul: ${esc(art.title)}">
           <div class="article-card__media">
-            <img src="${esc(art.image)}" alt="${esc(art.title)}" loading="lazy" />
+            <img src="${esc(art.image)}" alt="${esc(art.title)}" loading="lazy" onerror="this.onerror=null;this.src='assets/post-integrative.jpg';" />
           </div>
           <div class="article-card__body">
             <div class="article-meta">
@@ -327,6 +346,31 @@
         </article>`
       )
       .join("");
+
+    if (pagEl) {
+      if (totalPages <= 1) {
+        pagEl.innerHTML = "";
+      } else {
+        let html = `<button type="button" class="pag-btn" data-home-page="${state.page - 1}" ${state.page === 1 ? "disabled" : ""}>← Anterior</button>`;
+        const from = Math.max(1, state.page - 2);
+        const to = Math.min(totalPages, from + 4);
+        for (let i = from; i <= to; i++) {
+          html += `<button type="button" class="pag-btn ${i === state.page ? "is-active" : ""}" data-home-page="${i}">${i}</button>`;
+        }
+        html += `<button type="button" class="pag-btn" data-home-page="${state.page + 1}" ${state.page === totalPages ? "disabled" : ""}>Următor →</button>`;
+        pagEl.innerHTML = html;
+        pagEl.querySelectorAll("[data-home-page]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const p = parseInt(btn.dataset.homePage, 10);
+            if (p >= 1 && p <= totalPages && p !== state.page) {
+              state.page = p;
+              renderArticles();
+              document.getElementById("articole")?.scrollIntoView({ behavior: "smooth" });
+            }
+          });
+        });
+      }
+    }
 
     document.querySelectorAll("[data-open-article]").forEach((el) => {
       const handler = () => {
@@ -470,40 +514,76 @@
       .join("");
   }
 
-  // Render TV Episodes
+  // Render TV Episodes from CMS (episodes-data.js) — real YouTube & Facebook Reel links!
+  function openVideoModal(ep) {
+    const titleEl = document.getElementById("video-modal-title");
+    const bodyEl = document.getElementById("video-modal-body");
+    if (!titleEl || !bodyEl || !ep.yt) return;
+    titleEl.textContent = ep.t;
+    bodyEl.innerHTML = `
+      <div class="article-video-embed">
+        <iframe src="https://www.youtube.com/embed/${esc(ep.yt)}?autoplay=1" title="${esc(ep.t)}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+      </div>
+      <p style="color:var(--ink-secondary);margin:0.85rem 0 1.25rem;">${esc(ep.desc)}</p>
+      <div class="modal-foot-actions">
+        <span class="platform-badge platform-badge--youtube">YouTube · ${esc(ep.d)}</span>
+        <a href="${esc(ep.u)}" target="_blank" rel="noopener noreferrer" class="btn btn--secondary btn--sm">Deschide pe YouTube ↗</a>
+      </div>`;
+    openModal("video-modal");
+  }
+
   function renderEpisodes() {
     const el = document.getElementById("episodes-grid");
     if (!el) return;
-    el.innerHTML = data.episodes
-      .map(
-        (ep) => `
-        <article class="episode-card reveal">
-          <div class="episode-card__head">
-            <span class="cat-badge">${esc(ep.category)}</span>
-            <a
-              href="${esc(data.brand.youtubeUrl)}"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="episode-play"
-              aria-label="Urmărește pe YouTube: ${esc(ep.title)}"
-            >
-              ${ICONS.play}
-            </a>
-          </div>
-          <h3 class="episode-card__title">${esc(ep.title)}</h3>
-          <p class="episode-card__desc">${esc(ep.desc)}</p>
-          <a
-            href="${esc(data.brand.youtubeUrl)}"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="link-arrow"
-          >
-            <span>Urmărește pe YouTube</span>
-            ${ICONS.arrowRight}
-          </a>
-        </article>`
-      )
+    const source = Array.isArray(window.SITE_EPISODES) && window.SITE_EPISODES.length
+      ? window.SITE_EPISODES
+      : [];
+    const featured = source.filter((ep) => ep.f).slice(0, 6);
+    const list = featured.length ? featured : source.slice(0, 6);
+
+    el.innerHTML = list
+      .map((ep, idx) => {
+        const isFb = ep.p && ep.p.startsWith("facebook");
+        const badgeLabel = ep.p === "facebook-reel" ? "Facebook Reel" : isFb ? "Facebook Video" : "YouTube";
+        const badgeCls = isFb ? "platform-badge--facebook" : "platform-badge--youtube";
+        const thumbHtml = ep.thumb
+          ? `<img src="${esc(ep.thumb)}" alt="${esc(ep.t)}" loading="lazy" />`
+          : `<div class="episode-thumb__placeholder ${isFb ? "is-facebook" : ""}">
+               <span>${isFb ? "Numai de bine" : "Emisiune TV"}</span>
+             </div>`;
+        const playBtn = ep.yt
+          ? `<button type="button" class="episode-thumb__play" data-home-play="${idx}" aria-label="Redă ${esc(ep.t)}">${ICONS.play}</button>`
+          : `<a href="${esc(ep.u)}" target="_blank" rel="noopener noreferrer" class="episode-thumb__play" aria-label="Deschide ${esc(ep.t)}">${ICONS.play}</a>`;
+        const cta = ep.yt
+          ? `<button type="button" class="link-arrow" data-home-play="${idx}" style="background:none;border:0;padding:0;"><span>Redă aici</span>${ICONS.arrowRight}</button>`
+          : `<a href="${esc(ep.u)}" target="_blank" rel="noopener noreferrer" class="link-arrow"><span>${isFb ? "Deschide pe Facebook" : "Urmărește"}</span>${ICONS.arrowRight}</a>`;
+
+        return `
+          <article class="episode-card episode-card--media reveal">
+            <div class="episode-card__thumb">
+              ${thumbHtml}
+              <span class="episode-thumb__badge"><span class="platform-badge ${badgeCls}">${badgeLabel}</span></span>
+              ${playBtn}
+            </div>
+            <div class="episode-card__content">
+              <div class="article-meta">
+                <span class="cat-badge">${esc(ep.c)}</span>
+                <span>${esc(ep.d)}</span>
+              </div>
+              <h3 class="episode-card__title">${esc(ep.t)}</h3>
+              <p class="episode-card__desc">${esc(ep.desc)}</p>
+              <div class="episode-card__actions">
+                ${cta}
+                <a href="${esc(ep.u)}" target="_blank" rel="noopener noreferrer" style="font-size:0.8rem;color:var(--ink-muted);">Link extern ↗</a>
+              </div>
+            </div>
+          </article>`;
+      })
       .join("");
+
+    el.querySelectorAll("[data-home-play]").forEach((btn) => {
+      btn.addEventListener("click", () => openVideoModal(list[Number(btn.dataset.homePlay)]));
+    });
   }
 
   // Portrait graceful fallback (if offline or Blogger image blocked)
@@ -517,61 +597,133 @@
     }
   }
 
-  // Booking form handler
+  // Modern Consultation Form: Netlify Forms (email notification) + WhatsApp direct option
   function initBookingForm() {
     const form = document.getElementById("booking-form");
     const feedback = document.getElementById("booking-feedback");
+    const typeInput = document.getElementById("bf-type");
+    const waBtn = document.getElementById("booking-whatsapp-btn");
+    const submitBtn = document.getElementById("booking-submit-btn");
     if (!form || !feedback) return;
 
-    form.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const name = form.name.value.trim();
-      const phone = form.phone.value.trim();
-      const type = form.type.value;
-      const pref = form.pref.value;
-      const message = form.message.value.trim();
+    // Interactive service chips
+    form.querySelectorAll("[data-consult-type]").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        form.querySelectorAll("[data-consult-type]").forEach((c) => c.classList.remove("is-active"));
+        chip.classList.add("is-active");
+        if (typeInput) typeInput.value = chip.dataset.consultType;
+      });
+    });
 
+    function showErr(msg) {
+      feedback.classList.add("is-visible");
+      feedback.style.background = "#FDF1EC";
+      feedback.style.borderColor = "#E8B9A6";
+      feedback.style.color = "#7D2D16";
+      feedback.textContent = msg;
+    }
+
+    function buildMessage() {
+      const name = (form.nume?.value || "").trim();
+      const phone = (form.telefon?.value || "").trim();
+      const email = (form.email?.value || "").trim();
+      const type = typeInput?.value || "Consultație online";
+      const pref = form.interval?.value || "";
+      const message = (form.mesaj?.value || "").trim();
+      return [
+        "Bună ziua! Doresc o programare:",
+        `• Nume: ${name}`,
+        `• Telefon: ${phone}`,
+        email ? `• E-mail: ${email}` : "",
+        `• Serviciu: ${type}`,
+        pref ? `• Interval preferat: ${pref}` : "",
+        message ? `• Detalii: ${message}` : "",
+      ].filter(Boolean).join("\n");
+    }
+
+    function validate() {
+      const name = (form.nume?.value || "").trim();
+      const phone = (form.telefon?.value || "").trim();
+      const message = (form.mesaj?.value || "").trim();
+      const gdpr = form.gdpr?.checked;
       if (!name || !phone) {
-        feedback.classList.add("is-visible");
-        feedback.style.background = "#FDF1EC";
-        feedback.style.borderColor = "#E8B9A6";
-        feedback.style.color = "#7D2D16";
-        feedback.textContent = "Te rugăm să completezi numele și numărul de telefon.";
-        return;
+        showErr("Te rugăm să completezi numele și numărul de telefon.");
+        return false;
       }
+      if (!message) {
+        showErr("Te rugăm să descrii pe scurt motivul consultației.");
+        return false;
+      }
+      if (!gdpr) {
+        showErr("Te rugăm să bifezi acordul privind folosirea datelor pentru programare.");
+        return false;
+      }
+      return true;
+    }
 
-      const summary = [
-        `Bună ziua! Doresc o programare:`,
-        `Nume: ${name}`,
-        `Telefon: ${phone}`,
-        `Serviciu: ${type}`,
-        `Interval preferat: ${pref}`,
-        message ? `Detalii: ${message}` : "",
-      ]
-        .filter(Boolean)
-        .join("\n");
-
+    waBtn?.addEventListener("click", () => {
+      if (!validate()) return;
+      const phoneDigits = (window.SITE_SETTINGS?.cabinetPhone || data.brand.cabinetPhone || "0734410417").replace(/[^\d]/g, "");
+      const roWa = phoneDigits.startsWith("0") ? "4" + phoneDigits : phoneDigits;
+      const waUrl = `https://wa.me/${roWa}?text=${encodeURIComponent(buildMessage())}`;
+      window.open(waUrl, "_blank", "noopener,noreferrer");
       feedback.style.background = "";
       feedback.style.borderColor = "";
       feedback.style.color = "";
       feedback.classList.add("is-visible");
-      feedback.innerHTML = `
-        <strong>Cererea este pregătită!</strong> Poți copia mesajul de mai jos pentru a-l
-        trimite pe Facebook/SMS sau poți continua direct în formularul Google oficial.
-        <div style="display:flex; flex-wrap:wrap; gap:0.6rem; margin-top:0.85rem;">
-          <button type="button" class="btn btn--secondary btn--sm" id="copy-booking-msg">Copiază mesajul</button>
-          <a href="${esc(data.brand.googleFormUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn--primary btn--sm">Trimite în Google Forms</a>
-        </div>
-      `;
+      feedback.innerHTML = `<strong>WhatsApp a fost deschis!</strong> Verifică mesajul precompletat și apasă <em>Trimite</em> în conversație.`;
+    });
 
-      feedback.querySelector("#copy-booking-msg")?.addEventListener("click", async () => {
-        try {
-          await navigator.clipboard.writeText(summary);
-          showToast("Mesajul de programare a fost copiat.");
-        } catch {
-          showToast("Nu s-a putut copia automat. Sună la 0734 410 417.");
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!validate()) return;
+
+      const summary = buildMessage();
+      const isNetlify = !["127.0.0.1", "localhost"].includes(window.location.hostname)
+        && !window.location.hostname.endsWith("github.io");
+
+      if (submitBtn) submitBtn.disabled = true;
+      try {
+        if (isNetlify) {
+          const fd = new FormData(form);
+          const res = await fetch("/", {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: new URLSearchParams(fd).toString(),
+          });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          form.reset();
+          form.querySelectorAll("[data-consult-type]").forEach((c, i) => c.classList.toggle("is-active", i === 0));
+          feedback.style.background = "";
+          feedback.style.borderColor = "";
+          feedback.style.color = "";
+          feedback.classList.add("is-visible");
+          feedback.innerHTML = `<strong>Mulțumim! Cererea a fost trimisă cu succes.</strong> Vei fi contactat(ă) în cel mai scurt timp pentru confirmarea programării.`;
+        } else {
+          feedback.style.background = "";
+          feedback.style.borderColor = "";
+          feedback.style.color = "";
+          feedback.classList.add("is-visible");
+          feedback.innerHTML = `
+            <strong>Cererea este gata!</strong> Trimiterea automată pe e-mail (Netlify Forms) funcționează pe domeniul Netlify. Acum poți copia mesajul sau trimite instant pe WhatsApp:
+            <div style="display:flex; flex-wrap:wrap; gap:0.6rem; margin-top:0.85rem;">
+              <button type="button" class="btn btn--secondary btn--sm" id="copy-booking-msg">Copiază mesajul</button>
+              <a href="https://wa.me/40734410417?text=${encodeURIComponent(summary)}" target="_blank" rel="noopener noreferrer" class="btn btn--whatsapp btn--sm">Trimite pe WhatsApp</a>
+            </div>`;
+          feedback.querySelector("#copy-booking-msg")?.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(summary);
+              showToast("Mesajul de programare a fost copiat.");
+            } catch {
+              showToast("Sună direct la 0734 410 417.");
+            }
+          });
         }
-      });
+      } catch {
+        showErr("A apărut o eroare la trimitere. Te rugăm să folosești butonul WhatsApp sau să suni la 0734 410 417.");
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
+      }
     });
   }
 
@@ -644,6 +796,20 @@
         { threshold: 0.04, rootMargin: "0px 0px -10px 0px" }
       );
       document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
+      // Guarantee no section ever stays invisible after deep anchor jumps on mobile
+      const revealPassed = () => {
+        const bottom = window.innerHeight + 120;
+        document.querySelectorAll(".reveal:not(.is-visible)").forEach((el) => {
+          const rect = el.getBoundingClientRect();
+          if (rect.top < bottom) {
+            el.classList.add("is-visible");
+            io.unobserve(el);
+          }
+        });
+      };
+      window.addEventListener("hashchange", () => setTimeout(revealPassed, 150));
+      window.addEventListener("scroll", revealPassed, { passive: true });
+      setTimeout(revealPassed, 250);
     } else {
       document.querySelectorAll(".reveal").forEach((el) => el.classList.add("is-visible"));
     }
@@ -683,6 +849,7 @@
       link.addEventListener("click", () => {
         state.category = link.dataset.jumpCategory;
         state.query = "";
+        state.page = 1;
         const searchInput = document.getElementById("article-search");
         if (searchInput) searchInput.value = "";
         renderCategoryFilters();
@@ -700,6 +867,7 @@
       clearTimeout(timer);
       timer = setTimeout(() => {
         state.query = input.value;
+        state.page = 1;
         renderArticles();
       }, 120);
     });

@@ -2216,6 +2216,46 @@ button {
 }
 
 @media (max-width: 640px) {
+  .container {
+    width: min(100% - 1.5rem, var(--container-max));
+  }
+  .header__inner {
+    gap: 0.5rem;
+    min-height: 68px;
+  }
+  .brand {
+    gap: 0.55rem;
+    min-width: 0;
+  }
+  .brand__mark {
+    width: 36px;
+    height: 36px;
+    font-size: 1.02rem;
+    flex-shrink: 0;
+  }
+  .brand__text {
+    min-width: 0;
+  }
+  .brand__name {
+    font-size: 1.08rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .brand__role {
+    font-size: 0.64rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .header__actions {
+    gap: 0.45rem;
+    flex-shrink: 0;
+  }
+  .nav-toggle {
+    width: 38px;
+    height: 38px;
+  }
   .topbar__inner {
     justify-content: center;
     min-height: 36px;
@@ -2970,4 +3010,252 @@ button {
   .map-frame {
     height: 290px;
   }
+}
+
+/* ==========================================================================
+   V2 Enhancements: Archive CTA, Media Episode Cards & Modern Consultation Form
+   ========================================================================== */
+.btn--lg {
+  padding: 1rem 2rem;
+  font-size: 1rem;
+}
+
+.btn--whatsapp {
+  background-color: #1B7A43;
+  color: #FFFFFF;
+  border-color: #1B7A43;
+}
+
+.btn--whatsapp:hover {
+  background-color: #156235;
+  border-color: #156235;
+}
+
+.archive-cta-bar {
+  margin-top: 2.25rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xl);
+  padding: 1.5rem 1.85rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  box-shadow: var(--shadow-xs);
+}
+
+.archive-cta-bar__title {
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  font-weight: 600;
+  margin: 0 0 0.2rem;
+  color: var(--ink-primary);
+}
+
+.archive-cta-bar__sub {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--ink-muted);
+}
+
+/* Media Episode Cards with Real Thumbnails & Platform Badges */
+.episode-card--media {
+  padding: 0;
+  overflow: hidden;
+  background: var(--bg-surface);
+  gap: 0;
+}
+
+.episode-card__thumb {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: var(--bg-sage-deep);
+  overflow: hidden;
+}
+
+.episode-card__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.55s var(--ease);
+}
+
+.episode-card--media:hover .episode-card__thumb img {
+  transform: scale(1.04);
+}
+
+.episode-thumb__placeholder {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(135deg, #1F4A38 0%, #102A1F 100%);
+  color: #E7C284;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 1rem 1rem 1.05rem;
+  text-align: center;
+  font-family: var(--font-serif);
+  font-size: 1.28rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.episode-thumb__placeholder.is-facebook {
+  background: linear-gradient(135deg, #183B6B 0%, #0E2340 100%);
+  color: #FFFFFF;
+}
+
+.episode-thumb__badge {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 2;
+}
+
+.platform-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: rgba(20, 35, 28, 0.85);
+  color: #FFFFFF;
+  backdrop-filter: blur(6px);
+}
+
+.platform-badge--youtube {
+  background: rgba(186, 26, 26, 0.92);
+  color: #FFFFFF;
+}
+
+.platform-badge--facebook {
+  background: rgba(24, 119, 242, 0.92);
+  color: #FFFFFF;
+}
+
+.episode-thumb__play {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  background: rgba(21, 53, 40, 0.82);
+  color: #FFFFFF;
+  display: grid;
+  place-items: center;
+  transition: transform var(--transition), background-color var(--transition);
+}
+
+.episode-thumb__play:hover {
+  transform: scale(1.08);
+  background: var(--bg-forest);
+}
+
+.episode-thumb__play svg {
+  width: 20px;
+  height: 20px;
+  margin-left: 3px;
+}
+
+.episode-card__content {
+  padding: 1.3rem 1.4rem 1.45rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  flex: 1;
+}
+
+.episode-card__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-top: 0.8rem;
+  margin-top: auto;
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* Modern Consultation Card Chips & GDPR */
+.consult-chip-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.15rem;
+}
+
+.consult-chip {
+  padding: 0.46rem 0.9rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-canvas);
+  color: var(--ink-secondary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  transition: all var(--transition);
+}
+
+.consult-chip:hover {
+  border-color: var(--bg-forest);
+  color: var(--bg-forest);
+}
+
+.consult-chip.is-active {
+  background: var(--bg-forest);
+  border-color: var(--bg-forest);
+  color: #FFFFFF;
+}
+
+:root[data-theme="dark"] .consult-chip.is-active,
+:root[data-theme="contrast"] .consult-chip.is-active {
+  color: #0B1912;
+}
+
+.gdpr-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  font-size: 0.82rem;
+  color: var(--ink-secondary);
+  margin-top: 0.35rem;
+  line-height: 1.45;
+}
+
+.gdpr-row input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  margin-top: 0.12rem;
+  accent-color: var(--bg-forest);
+  flex-shrink: 0;
+}
+
+.form-backup-link {
+  display: inline-block;
+  margin-top: 0.75rem;
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+  text-decoration: underline;
+}
+
+.form-backup-link:hover {
+  color: var(--bg-forest);
+}
+
+.hp-field {
+  position: absolute;
+  left: -9999px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+:root[data-theme="contrast"] .btn--whatsapp {
+  background: #FFD166;
+  color: #000000;
+  border-color: #FFD166;
 }

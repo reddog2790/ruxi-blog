@@ -1,4 +1,4 @@
-name: Build Decap CMS Content
+name: Build Sveltia CMS Content
 
 on:
   push:
@@ -23,7 +23,7 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Rebuild articles index, HTML pages, sitemap and settings
+      - name: Rebuild articles, episodes, sitemap and settings
         run: python3 scripts/build_cms.py
 
       - name: Commit generated files if changed
@@ -31,8 +31,8 @@ jobs:
           if [ -n "$(git status --porcelain)" ]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add articol/ articles-index.js sitemap.xml settings-override.js
-            git commit -m "Rebuild site from Decap CMS [skip ci]"
+            git add articol/ articles-index.js episodes-data.js sitemap.xml settings-override.js
+            git commit -m "Rebuild site from CMS [skip ci]"
             git push
           else
             echo "No generated changes to commit."

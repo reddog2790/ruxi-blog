@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
 """Zero-dependency CMS builder for Dr. Ruxandra Constantina's static site.
 
-Reads:
-  - content/posts/*.md        (new articles authored in Decap CMS)
-  - content/legacy-index.json (the 281 imported Blogspot posts)
-  - content/settings.json     (editable clinic/cabinet settings from Decap CMS)
+Single source of truth:
+  - content/posts/*.md      (all posts: new CMS + all 281 migrated Blogspot posts)
+  - content/episodes/*.md   (all TV/YouTube/Facebook Reel episodes)
+  - content/settings.json   (editable cabinet/clinic contact details)
 
 Outputs:
-  - articol/cms-*.html        (generated styled HTML page per published CMS post)
-  - articles-index.js         (merged newest-first index for articole.html)
-  - sitemap.xml               (updated sitemap with all pages)
-  - settings-override.js      (live settings loaded right after data.js)
+  - articol/*.html          (generated static HTML page per published post; preserves legacy_file URLs)
+  - articles-index.js       (merged newest-first index for Home pagination & articole.html)
+  - episodes-data.js        (all episodes for Home & emisiuni.html)
+  - sitemap.xml             (updated XML sitemap)
+  - settings-override.js    (live contact settings loaded after data.js)
 """
 
 import html as html_lib
@@ -23,7 +24,7 @@ from datetime import datetime
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONTENT_DIR = os.path.join(ROOT, "content")
 POSTS_DIR = os.path.join(CONTENT_DIR, "posts")
-LEGACY_INDEX = os.path.join(CONTENT_DIR, "legacy-index.json")
+EPISODES_DIR = os.path.join(CONTENT_DIR, "episodes")
 SETTINGS_JSON = os.path.join(CONTENT_DIR, "settings.json")
 ARTICOL_DIR = os.path.join(ROOT, "articol")
 
@@ -67,7 +68,12 @@ def parse_frontmatter(raw: str):
             continue
         list_match = re.match(r"^\s*-\s+(.*)$", line)
         if list_match and current_list_key:
-            val = list_match.group(1).strip().strip('"').strip("'")
+            val = list_match.group(1).strip()
+            if (val.startswith('"') and val.endswith('"')) or (val.startswith("'") and val.endswith("'")):
+                try:
+                    val = json.loads(val) if val.startswith('"') else val[1:-1]
+                except Exception:
+                    val = val[1:-1]
             if val:
                 meta.setdefault(current_list_key, []).append(val)
             continue
@@ -89,32 +95,54 @@ def parse_frontmatter(raw: str):
         elif val.lower() in ("true", "false"):
             meta[key] = val.lower() == "true"
             current_list_key = None
+        elif val.startswith('"') and val.endswith('"'):
+            try:
+                meta[key] = json.loads(val)
+            except Exception:
+                meta[key] = val[1:-1]
+            current_list_key = None
+        elif val.startswith("'") and val.endswith("'"):
+            meta[key] = val[1:-1].replace("''", "'")
+            current_list_key = None
         else:
-            meta[key] = val.strip('"').strip("'")
+            meta[key] = val
             current_list_key = None
     return meta, body
 
 
+def normalize_rel_asset(url: str, for_article: bool = False) -> str:
+    if not url:
+        return ""
+    url = str(url).strip()
+    if url.startswith(("http://", "https://", "data:")):
+        if url.startswith("http://") and any(d in url for d in ("blogspot.com", "googleusercontent.com", "bp.blogspot.com")):
+            return "https://" + url[7:]
+        return url
+    clean = url.lstrip("/")
+    return f"../{clean}" if for_article else clean
+
+
 def inline_md(text: str) -> str:
-    """Convert inline Markdown syntax safely to HTML."""
-    # Escape raw HTML first to prevent XSS
     s = html_lib.escape(text, quote=False)
-    # Images ![alt](url)
+
     def img_repl(m):
         alt = m.group(1)
-        url = normalize_rel_asset(m.group(2).strip(), for_article=True)
+        url = normalize_rel_asset(html_lib.unescape(m.group(2)).strip(), for_article=True)
+        if not url:
+            return ""
         return f'<img src="{html_lib.escape(url, quote=True)}" alt="{html_lib.escape(alt, quote=True)}" loading="lazy" />'
-    s = re.sub(r"!\[([^\]]*)\]\(([^)]+)\)", img_repl, s)
-    # Links [label](url)
+
+    s = re.sub(r"!\[([^\]]*)\]\(([^)\s]+)\)", img_repl, s)
+
     def link_repl(m):
         label = m.group(1)
-        url = m.group(2).strip()
+        url = html_lib.unescape(m.group(2)).strip()
         if url.lower().startswith("javascript:"):
             return label
         ext = ' target="_blank" rel="noopener noreferrer"' if url.startswith("http") else ""
         return f'<a href="{html_lib.escape(url, quote=True)}"{ext}>{label}</a>'
-    s = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", link_repl, s)
-    # Bold + Italic / Bold / Italic / Code
+
+    s = re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", link_repl, s)
     s = re.sub(r"\*\*\*([^*]+)\*\*\*", r"<strong><em>\1</em></strong>", s)
     s = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", s)
     s = re.sub(r"(?<!\*)\*([^*]+)\*(?!\*)", r"<em>\1</em>", s)
@@ -149,6 +177,28 @@ def markdown_to_html(md: str) -> str:
             flush_para()
             close_list()
             out.append("<hr />")
+            continue
+        # Standalone image line
+        img_only = re.match(r"^!\[([^\]]*)\]\(([^)\s]+)\)$", stripped)
+        if img_only:
+            flush_para()
+            close_list()
+            url = normalize_rel_asset(img_only.group(2).strip(), for_article=True)
+            alt = img_only.group(1).strip()
+            out.append(
+                f'<p><img src="{html_lib.escape(url, quote=True)}" alt="{html_lib.escape(alt, quote=True)}" loading="lazy" /></p>'
+            )
+            continue
+        # Standalone YouTube link from migrated embeds -> nice responsive video player
+        yt_only = re.match(r"^\[Vezi video pe YouTube\]\(https?://(?:www\.)?youtube\.com/watch\?v=([a-zA-Z0-9_-]{11})\)$", stripped)
+        if yt_only:
+            flush_para()
+            close_list()
+            vid = yt_only.group(1)
+            out.append(
+                f'<div class="article-video-embed"><iframe src="https://www.youtube.com/embed/{vid}" '
+                f'title="Video Dr. Ruxandra Constantina" loading="lazy" allowfullscreen></iframe></div>'
+            )
             continue
         h = re.match(r"^(#{1,4})\s+(.*)$", stripped)
         if h:
@@ -188,15 +238,6 @@ def markdown_to_html(md: str) -> str:
     return "\n".join(out)
 
 
-def normalize_rel_asset(url: str, for_article: bool = False) -> str:
-    if not url:
-        return ""
-    if url.startswith(("http://", "https://", "data:")):
-        return url
-    clean = url.lstrip("/")
-    return f"../{clean}" if for_article else clean
-
-
 def format_date(date_str: str):
     date_str = str(date_str or "").strip()
     try:
@@ -217,7 +258,14 @@ def plain_excerpt(md: str, max_len: int = 175) -> str:
     return txt[:max_len].rsplit(" ", 1)[0].strip() + "…"
 
 
-def render_cms_article_html(post, total_count, prev_post, next_post):
+def extract_youtube_id(url: str) -> str:
+    if not url:
+        return ""
+    m = re.search(r"(?:youtube\.com/(?:watch\?v=|embed/|shorts/)|youtu\.be/)([a-zA-Z0-9_-]{11})", url)
+    return m.group(1) if m else ""
+
+
+def render_article_html(post, total_count, prev_post, next_post):
     cover_html = ""
     if post["articleCover"]:
         cover_html = (
@@ -233,30 +281,43 @@ def render_cms_article_html(post, total_count, prev_post, next_post):
             + "</div>"
         )
 
-    prev_href = prev_post["u"].replace("articol/", "") if prev_post else ""
-    next_href = next_post["u"].replace("articol/", "") if next_post else ""
+    prev_href = prev_post["filename"] if prev_post else ""
+    next_href = next_post["filename"] if next_post else ""
     prev_html = (
         f'<a href="{html_lib.escape(prev_href, quote=True)}" class="article-pager__link">'
         f'<span class="article-pager__label">← Articol anterior</span>'
-        f'<span class="article-pager__title">{html_lib.escape(prev_post["t"])}</span></a>'
+        f'<span class="article-pager__title">{html_lib.escape(prev_post["title"])}</span></a>'
         if prev_post else "<span></span>"
     )
     next_html = (
         f'<a href="{html_lib.escape(next_href, quote=True)}" class="article-pager__link article-pager__link--next">'
         f'<span class="article-pager__label">Articol următor →</span>'
-        f'<span class="article-pager__title">{html_lib.escape(next_post["t"])}</span></a>'
+        f'<span class="article-pager__title">{html_lib.escape(next_post["title"])}</span></a>'
         if next_post else "<span></span>"
+    )
+
+    canonical_url = post["legacyUrl"] or f"https://www.ruxandraconstantina.ro/{post['url']}"
+    source_link = (
+        f'<a href="{html_lib.escape(post["legacyUrl"], quote=True)}" target="_blank" rel="noopener noreferrer" class="link-arrow">'
+        f'<span>Vezi sursa originală</span>'
+        f'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+        f'<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a>'
+        if post["legacyUrl"]
+        else '<a href="../index.html#consultatii-online" class="link-arrow">Programează consultație →</a>'
     )
 
     schema_obj = {
         "@context": "https://schema.org",
         "@type": "Article",
         "headline": post["title"],
-        "datePublished": post["isoDate"],
+        "datePublished": post["sortKey"][:19] if post["sortKey"] else post["isoDate"],
         "description": post["excerpt"],
         "inLanguage": "ro",
         "author": {"@type": "Person", "name": "Dr. Ruxandra Constantina", "url": "https://www.ruxandraconstantina.ro/"},
+        "mainEntityOfPage": canonical_url,
     }
+    if post["thumb"]:
+        schema_obj["image"] = post["thumb"]
     schema_json = json.dumps(schema_obj, ensure_ascii=False).replace("</", "<\\/")
 
     return f"""<!DOCTYPE html>
@@ -266,6 +327,7 @@ def render_cms_article_html(post, total_count, prev_post, next_post):
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>{html_lib.escape(post["title"])} — Dr. Ruxandra Constantina</title>
   <meta name="description" content="{html_lib.escape(post["excerpt"], quote=True)}" />
+  <link rel="canonical" href="{html_lib.escape(canonical_url, quote=True)}" />
   <meta name="theme-color" content="#1F4A38" />
   <script>try{{var t=localStorage.getItem("rc-site-theme");if(t&&t!=="light")document.documentElement.setAttribute("data-theme",t);}}catch(e){{}}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -289,6 +351,7 @@ def render_cms_article_html(post, total_count, prev_post, next_post):
         <a href="../index.html" class="nav__link">Acasă</a>
         <a href="../index.html#servicii" class="nav__link">Servicii</a>
         <a href="../articole.html" class="nav__link is-active">Arhivă ({total_count})</a>
+        <a href="../emisiuni.html" class="nav__link">Emisiuni</a>
         <a href="../index.html#contact" class="nav__link">Contact</a>
       </nav>
       <div class="header__actions">
@@ -333,7 +396,7 @@ def render_cms_article_html(post, total_count, prev_post, next_post):
 
         <footer class="article-sheet__footer">
           <a href="../articole.html" class="btn btn--secondary btn--sm">← Înapoi la arhiva de articole</a>
-          <a href="../index.html#consultatii-online" class="link-arrow">Programează consultație →</a>
+          {source_link}
         </footer>
       </article>
 
@@ -373,22 +436,68 @@ def build_settings_override():
     print("Updated settings-override.js")
 
 
+def build_episodes():
+    os.makedirs(EPISODES_DIR, exist_ok=True)
+    episodes = []
+    for fn in sorted(os.listdir(EPISODES_DIR)):
+        if not fn.endswith(".md"):
+            continue
+        with open(os.path.join(EPISODES_DIR, fn), "r", encoding="utf-8") as f:
+            meta, _ = parse_frontmatter(f.read())
+        title = str(meta.get("title") or "").strip()
+        url = str(meta.get("url") or "").strip()
+        if not title or not url:
+            continue
+        date_label, year, _, iso_date = format_date(meta.get("date"))
+        platform = str(meta.get("platform") or "").strip().lower()
+        if not platform:
+            if "facebook.com/reel" in url:
+                platform = "facebook-reel"
+            elif "facebook.com" in url:
+                platform = "facebook-video"
+            elif extract_youtube_id(url):
+                platform = "youtube"
+            else:
+                platform = "other"
+
+        yt_id = extract_youtube_id(url) if platform == "youtube" else ""
+        thumb = normalize_rel_asset(str(meta.get("thumbnail") or "").strip(), for_article=False)
+        if not thumb and yt_id:
+            thumb = f"https://i.ytimg.com/vi/{yt_id}/hqdefault.jpg"
+
+        episodes.append({
+            "t": title,
+            "d": date_label,
+            "iso": iso_date,
+            "y": year,
+            "c": str(meta.get("category") or "Emisiune TV").strip(),
+            "p": platform,
+            "u": url,
+            "yt": yt_id,
+            "desc": str(meta.get("description") or "").strip(),
+            "thumb": thumb,
+            "f": bool(meta.get("featured")),
+        })
+
+    episodes.sort(key=lambda x: (1 if x["f"] else 0, x["iso"]), reverse=True)
+    out_path = os.path.join(ROOT, "episodes-data.js")
+    with open(out_path, "w", encoding="utf-8") as f:
+        f.write("// Auto-generated from content/episodes/*.md by scripts/build_cms.py\n")
+        f.write("window.SITE_EPISODES = ")
+        json.dump(episodes, f, ensure_ascii=False, separators=(",", ":"))
+        f.write(";\n")
+    print(f"Built {len(episodes)} episodes into episodes-data.js")
+    return episodes
+
+
 def main():
     os.makedirs(ARTICOL_DIR, exist_ok=True)
     os.makedirs(POSTS_DIR, exist_ok=True)
 
     build_settings_override()
+    episodes = build_episodes()
 
-    # Load immutable legacy Blogspot snapshot
-    with open(LEGACY_INDEX, "r", encoding="utf-8") as f:
-        legacy_posts = json.load(f)
-
-    # Remove previously generated cms-*.html files so deleted/draft posts vanish cleanly
-    for fn in os.listdir(ARTICOL_DIR):
-        if fn.startswith("cms-") and fn.endswith(".html"):
-            os.remove(os.path.join(ARTICOL_DIR, fn))
-
-    cms_posts = []
+    posts = []
     used = set()
     for fn in sorted(os.listdir(POSTS_DIR)):
         if not fn.endswith(".md"):
@@ -401,30 +510,48 @@ def main():
         title = str(meta.get("title") or "").strip()
         if not title:
             continue
+
         date_label, year, ym, iso_date = format_date(meta.get("date"))
-        cat_id = str(meta.get("category") or "sanatate-verde").strip()
+        published_raw = str(meta.get("published") or "").strip()
+        sort_key = published_raw if len(published_raw) >= 10 else f"{iso_date}T12:00:00+02:00"
+
+        is_legacy = bool(meta.get("legacy"))
+        cat_id = str(meta.get("category") or ("sanatate-verde" if is_legacy else "noutati")).strip()
         if cat_id not in CAT_LABELS:
             cat_id = "sanatate-verde"
+
         tags = meta.get("tags") if isinstance(meta.get("tags"), list) else []
         excerpt = str(meta.get("excerpt") or "").strip() or plain_excerpt(body_md)
         body_html = markdown_to_html(body_md)
         words = max(1, len(body_md.split()))
         read_minutes = max(1, round(words / 210))
 
-        base_slug = slugify(os.path.splitext(fn)[0] or title)
-        filename = f"cms-{ym}-{base_slug}.html" if not base_slug.startswith(ym) else f"cms-{base_slug}.html"
+        # Preserve exact legacy HTML filename if present so zero old links break!
+        legacy_file = str(meta.get("legacy_file") or "").strip()
+        if legacy_file and legacy_file.endswith(".html") and "/" not in legacy_file:
+            filename = legacy_file
+        else:
+            base_slug = slugify(os.path.splitext(fn)[0] or title)
+            filename = f"cms-{ym}-{base_slug}.html" if not base_slug.startswith(ym) else f"cms-{base_slug}.html"
         c = 2
+        stem, ext = os.path.splitext(filename)
         while filename in used:
-            filename = f"cms-{base_slug}-{c}.html"
+            filename = f"{stem}-{c}{ext}"
             c += 1
         used.add(filename)
 
         raw_img = str(meta.get("image") or "").strip()
-        cms_posts.append({
+        # Show top cover hero only for local curated covers or new CMS posts (avoids double image with inline legacy body)
+        show_cover = (raw_img.startswith("/assets/") or raw_img.startswith("assets/") or (raw_img and not is_legacy))
+        article_cover = normalize_rel_asset(raw_img, for_article=True) if show_cover else ""
+        thumb = normalize_rel_asset(raw_img, for_article=False)
+
+        posts.append({
             "title": title,
             "filename": filename,
             "url": f"articol/{filename}",
             "isoDate": iso_date,
+            "sortKey": sort_key,
             "dateLabel": date_label,
             "year": year,
             "category": cat_id,
@@ -433,18 +560,34 @@ def main():
             "excerpt": excerpt,
             "readMinutes": read_minutes,
             "bodyHtml": body_html,
-            "articleCover": normalize_rel_asset(raw_img, for_article=True),
-            "thumb": normalize_rel_asset(raw_img, for_article=False),
+            "articleCover": article_cover,
+            "thumb": thumb,
+            "isLegacy": is_legacy,
+            "legacyUrl": str(meta.get("legacy_url") or "").strip(),
         })
 
-    # Sort CMS posts newest first
-    cms_posts.sort(key=lambda p: (p["isoDate"], p["filename"]), reverse=True)
+    posts.sort(key=lambda p: (p["sortKey"], p["filename"]), reverse=True)
+    total_count = len(posts)
 
-    cms_index_items = [
+    # Clear stale generated HTML pages not in current active set
+    active_files = {p["filename"] for p in posts}
+    for fn in os.listdir(ARTICOL_DIR):
+        if fn.endswith(".html") and fn not in active_files:
+            os.remove(os.path.join(ARTICOL_DIR, fn))
+
+    # Write all HTML pages
+    for i, post in enumerate(posts):
+        prev_post = posts[i + 1] if i + 1 < total_count else None
+        next_post = posts[i - 1] if i > 0 else None
+        html_out = render_article_html(post, total_count, prev_post, next_post)
+        with open(os.path.join(ARTICOL_DIR, post["filename"]), "w", encoding="utf-8") as f:
+            f.write(html_out)
+
+    index_items = [
         {
             "t": p["title"],
             "u": p["url"],
-            "o": f"https://www.ruxandraconstantina.ro/{p['url']}",
+            "o": p["legacyUrl"] or f"https://www.ruxandraconstantina.ro/{p['url']}",
             "d": p["dateLabel"],
             "y": p["year"],
             "c": p["category"],
@@ -453,31 +596,20 @@ def main():
             "r": p["readMinutes"],
             "i": p["thumb"],
             "g": p["tags"][:5],
+            "l": 1 if p["isLegacy"] else 0,
         }
-        for p in cms_posts
+        for p in posts
     ]
 
-    merged = cms_index_items + legacy_posts
-    total_count = len(merged)
-
-    # Render HTML pages for CMS posts with valid prev/next linking into merged list
-    for i, post in enumerate(cms_posts):
-        prev_post = merged[i + 1] if i + 1 < total_count else None
-        next_post = merged[i - 1] if i > 0 else None
-        html_out = render_cms_article_html(post, total_count, prev_post, next_post)
-        with open(os.path.join(ARTICOL_DIR, post["filename"]), "w", encoding="utf-8") as f:
-            f.write(html_out)
-
-    # Compute year counts
     year_counts = {}
-    for item in merged:
+    for item in index_items:
         y = int(item.get("y", 2026))
         year_counts[y] = year_counts.get(y, 0) + 1
 
     with open(os.path.join(ROOT, "articles-index.js"), "w", encoding="utf-8") as f:
-        f.write("// Auto-generated index (Decap CMS + imported Blogspot archive)\n")
+        f.write("// Auto-generated index from content/posts/*.md\n")
         f.write("window.ARCHIVE_POSTS = ")
-        json.dump(merged, f, ensure_ascii=False, separators=(",", ":"))
+        json.dump(index_items, f, ensure_ascii=False, separators=(",", ":"))
         f.write(";\n")
         f.write("window.ARCHIVE_YEARS = ")
         json.dump(
@@ -492,7 +624,8 @@ def main():
     urls = [
         "https://www.ruxandraconstantina.ro/",
         "https://www.ruxandraconstantina.ro/articole.html",
-    ] + [f"https://www.ruxandraconstantina.ro/{item['u']}" for item in merged]
+        "https://www.ruxandraconstantina.ro/emisiuni.html",
+    ] + [f"https://www.ruxandraconstantina.ro/{item['u']}" for item in index_items]
     sitemap = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
@@ -502,7 +635,10 @@ def main():
     with open(os.path.join(ROOT, "sitemap.xml"), "w", encoding="utf-8") as f:
         f.write(sitemap)
 
-    print(f"CMS build complete: {len(cms_posts)} CMS posts + {len(legacy_posts)} legacy posts = {total_count} total")
+    legacy_n = sum(1 for p in posts if p["isLegacy"])
+    new_n = total_count - legacy_n
+    noutati_n = sum(1 for p in posts if p["category"] == "noutati")
+    print(f"CMS build complete: {new_n} new + {legacy_n} legacy = {total_count} posts ({noutati_n} Noutăți), {len(episodes)} episodes")
 
 
 if __name__ == "__main__":

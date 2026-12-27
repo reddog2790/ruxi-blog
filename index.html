@@ -416,7 +416,22 @@
 
         <!-- Articles + Sidebar -->
         <div class="journal-layout">
-          <div class="articles-grid" id="articles-grid" aria-live="polite"></div>
+          <div>
+            <div class="articles-grid" id="articles-grid" aria-live="polite"></div>
+            <nav class="pagination" id="home-articles-pagination" aria-label="Paginare articole"></nav>
+            <div class="archive-cta-bar reveal">
+              <div>
+                <h3 class="archive-cta-bar__title">Explorează întreaga colecție de articole</h3>
+                <p class="archive-cta-bar__sub" id="archive-cta-sub">Toate cele 282 de articole (2013–2026) — filtrate pe an, categorie și căutare rapidă.</p>
+              </div>
+              <a href="articole.html" class="btn btn--primary btn--lg" id="all-articles-big-btn">
+                <span>Vezi toate articolele (282)</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M5 12h14M13 5l7 7-7 7" />
+                </svg>
+              </a>
+            </div>
+          </div>
 
           <aside class="journal-sidebar" aria-label="Articole populare și arhivă">
             <div class="sidebar-card">
@@ -444,23 +459,28 @@
         <div class="section-header reveal">
           <div>
             <span class="eyebrow">Emisiuni &amp; Video</span>
-            <h2 class="section-heading">Apariții TV și discuții educative</h2>
+            <h2 class="section-heading">Apariții TV, YouTube și Facebook Reels</h2>
             <p class="section-lead">
-              Peste 20 de emisiuni și intervenții video despre nutriție, detoxifiere,
+              Emisiuni televizate și recomandări video despre nutriție, detoxifiere,
               aromoterapie, iridologie și prevenție sezonieră.
             </p>
           </div>
-          <a
-            href="https://www.youtube.com/channel/UClLlOUuWOV2Im1_a4Dw_rTQ"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="btn btn--secondary btn--sm"
-          >
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z" />
-            </svg>
-            <span>Canalul YouTube</span>
-          </a>
+          <div style="display:flex;flex-wrap:wrap;gap:0.65rem;">
+            <a href="emisiuni.html" class="btn btn--primary btn--sm" id="all-episodes-btn">
+              <span>Vezi toate emisiunile</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14M13 5l7 7-7 7" />
+              </svg>
+            </a>
+            <a
+              href="https://www.youtube.com/channel/UClLlOUuWOV2Im1_a4Dw_rTQ"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn--secondary btn--sm"
+            >
+              <span>Canalul YouTube</span>
+            </a>
+          </div>
         </div>
 
         <div class="episodes-grid" id="episodes-grid"></div>
@@ -511,73 +531,97 @@
             </div>
           </div>
 
-          <button type="button" class="btn btn--secondary" id="open-gform-btn">
-            <span>Deschide formularul Google oficial</span>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-              <polyline points="15 3 21 3 21 9" />
-              <line x1="10" y1="14" x2="21" y2="3" />
-            </svg>
+          <button type="button" class="form-backup-link" id="open-gform-btn" style="background:none;border:0;padding:0;cursor:pointer;">
+            Alternativ: deschide vechiul formular Google
           </button>
         </div>
 
         <div class="form-card reveal">
-          <h3 class="form-card__title">Solicită o programare</h3>
+          <h3 class="form-card__title">Solicită o consultație online</h3>
           <p class="form-card__sub">
-            Pregătește mesajul pentru programare rapidă la cabinet sau online.
+            Trimite cererea direct prin site (notificare pe e-mail) sau deschide instant conversația pe WhatsApp.
           </p>
 
-          <form id="booking-form" novalidate>
+          <form
+            id="booking-form"
+            name="consultatii-online"
+            method="POST"
+            data-netlify="true"
+            netlify-honeypot="bot-field"
+            novalidate
+          >
+            <input type="hidden" name="form-name" value="consultatii-online" />
+            <p class="hp-field">
+              <label>Nu completa acest câmp: <input name="bot-field" /></label>
+            </p>
+            <input type="hidden" id="bf-type" name="serviciu" value="Consultație online (apifitoterapie / naturopatie)" />
+
             <div class="form-grid">
+              <div class="form-field form-field--full">
+                <label>Alege tipul de consultație</label>
+                <div class="consult-chip-grid" id="consult-chips" role="radiogroup" aria-label="Tip consultație">
+                  <button type="button" class="consult-chip is-active" data-consult-type="Consultație online (apifitoterapie / naturopatie)">Online · Apifitoterapie</button>
+                  <button type="button" class="consult-chip" data-consult-type="Naturopatie — plan personalizat">Naturopatie</button>
+                  <button type="button" class="consult-chip" data-consult-type="Gemoterapie">Gemoterapie</button>
+                  <button type="button" class="consult-chip" data-consult-type="Biorezonanță (cabinet)">Biorezonanță</button>
+                  <button type="button" class="consult-chip" data-consult-type="Iridologie (cabinet)">Iridologie</button>
+                  <button type="button" class="consult-chip" data-consult-type="Reflexoterapie (cabinet)">Reflexoterapie</button>
+                  <button type="button" class="consult-chip" data-consult-type="Medicină de familie (CAS)">Medicină de familie</button>
+                </div>
+              </div>
+
               <div class="form-field">
                 <label for="bf-name">Nume și prenume *</label>
-                <input type="text" id="bf-name" name="name" placeholder="Ex: Maria Popescu" required />
+                <input type="text" id="bf-name" name="nume" placeholder="Ex: Maria Popescu" required />
               </div>
               <div class="form-field">
                 <label for="bf-phone">Telefon *</label>
-                <input type="tel" id="bf-phone" name="phone" placeholder="Ex: 07XX XXX XXX" required />
+                <input type="tel" id="bf-phone" name="telefon" placeholder="Ex: 07XX XXX XXX" required />
               </div>
               <div class="form-field">
-                <label for="bf-type">Tip consultație</label>
-                <select id="bf-type" name="type">
-                  <option value="Consultație online (apifitoterapie / naturopatie)">Consultație online</option>
-                  <option value="Apifitoterapie — cabinet">Apifitoterapie (cabinet)</option>
-                  <option value="Gemoterapie">Gemoterapie</option>
-                  <option value="Biorezonanță">Biorezonanță</option>
-                  <option value="Iridologie">Iridologie</option>
-                  <option value="Reflexoterapie">Reflexoterapie</option>
-                  <option value="Medicină de familie (CAS)">Medicină de familie (CAS)</option>
-                </select>
+                <label for="bf-email">E-mail (opțional)</label>
+                <input type="email" id="bf-email" name="email" placeholder="Ex: maria@exemplu.ro" />
               </div>
               <div class="form-field">
                 <label for="bf-pref">Interval preferat</label>
-                <select id="bf-pref" name="pref">
+                <select id="bf-pref" name="interval">
                   <option value="Dimineață (09:00–13:00)">Dimineață (09:00–13:00)</option>
                   <option value="După-amiază (13:00–17:00)">După-amiază (13:00–17:00)</option>
                   <option value="Oricând disponibil">Oricând disponibil</option>
                 </select>
               </div>
               <div class="form-field form-field--full">
-                <label for="bf-message">Pe scurt, motivul consultației</label>
+                <label for="bf-message">Pe scurt, motivul consultației *</label>
                 <textarea
                   id="bf-message"
-                  name="message"
-                  placeholder="Descrie pe scurt simptomele, obiectivul sau întrebarea ta..."
+                  name="mesaj"
+                  placeholder="Descrie pe scurt simptomele, analizele recente sau obiectivul tău..."
+                  required
                 ></textarea>
+              </div>
+              <div class="form-field form-field--full">
+                <label class="gdpr-row">
+                  <input type="checkbox" id="bf-gdpr" name="gdpr" value="Da" required />
+                  <span>Sunt de acord ca datele introduse să fie folosite exclusiv pentru a fi contactat(ă) în vederea programării consultației.</span>
+                </label>
               </div>
             </div>
 
             <div class="form-actions">
-              <button type="submit" class="btn btn--primary">
-                <span>Pregătește cererea</span>
+              <button type="submit" class="btn btn--primary" id="booking-submit-btn">
+                <span>Trimite cererea</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M5 12h14M13 5l7 7-7 7" />
+                </svg>
               </button>
-              <a href="tel:+40734410417" class="btn btn--secondary">Sună: 0734 410 417</a>
+              <button type="button" class="btn btn--whatsapp" id="booking-whatsapp-btn">
+                <span>Trimite pe WhatsApp</span>
+              </button>
             </div>
 
             <div class="form-feedback" id="booking-feedback" role="status" aria-live="polite"></div>
             <p class="form-note">
-              Notă: Datele introduse rămân în browserul tău. Pentru trimitere online directă
-              către cabinet, folosește formularul Google oficial sau apelează telefonic.
+              Preferi telefonic? Sună direct la <a href="tel:+40734410417"><strong>0734 410 417</strong></a>.
             </p>
           </form>
         </div>
@@ -890,12 +934,29 @@
     </div>
   </div>
 
+  <!-- Video Player Modal (YouTube) -->
+  <div class="modal" id="video-modal" aria-hidden="true">
+    <div class="modal__dialog modal__dialog--wide" role="dialog" aria-modal="true" aria-labelledby="video-modal-title">
+      <div class="modal__head">
+        <span class="modal__head-title" id="video-modal-title">Emisiune video</span>
+        <button type="button" class="modal__close" data-close-modal aria-label="Închide fereastra">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+      <div class="modal__body" id="video-modal-body"></div>
+    </div>
+  </div>
+
   <!-- Toast -->
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="theme.js"></script>
   <script src="data.js"></script>
   <script src="articles-index.js"></script>
+  <script src="episodes-data.js"></script>
   <script src="settings-override.js"></script>
   <script src="app.js"></script>
 </body>

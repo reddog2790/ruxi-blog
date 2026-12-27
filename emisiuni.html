@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Emisiuni TV &amp; Video — Dr. Ruxandra Constantina</title>
+  <meta
+    name="description"
+    content="Toate emisiunile TV, aparițiile YouTube și clipurile Facebook Reels ale Dr. Ruxandra Constantina despre prevenție, nutriție, apifitoterapie și sănătate integrativă."
+  />
+  <meta name="theme-color" content="#1F4A38" />
+  <script>try{var t=localStorage.getItem("rc-site-theme");if(t&&t!=="light")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a href="#emisiuni-continut" class="sr-only">Sari la lista de emisiuni</a>
+
+  <header class="site-header is-scrolled">
+    <div class="container header__inner">
+      <a href="index.html" class="brand" aria-label="Dr. Ruxandra Constantina — Acasă">
+        <span class="brand__mark" aria-hidden="true">RC</span>
+        <span class="brand__text">
+          <span class="brand__name">Dr. Ruxandra Constantina</span>
+          <span class="brand__role">Medicină de Familie &amp; Apifitoterapie</span>
+        </span>
+      </a>
+      <nav class="nav" aria-label="Navigație principală">
+        <a href="index.html" class="nav__link">Acasă</a>
+        <a href="index.html#servicii" class="nav__link">Servicii</a>
+        <a href="articole.html" class="nav__link">Arhivă articole</a>
+        <a href="emisiuni.html" class="nav__link is-active">Emisiuni</a>
+        <a href="index.html#contact" class="nav__link">Contact</a>
+      </nav>
+      <div class="header__actions">
+        <button type="button" class="theme-btn" data-theme-cycle aria-label="Schimbă tema"></button>
+        <a href="index.html#consultatii-online" class="btn btn--primary btn--sm">Consultație online</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="emisiuni-continut">
+    <section class="archive-hero">
+      <div class="container">
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <a href="index.html">Acasă</a>
+          <span aria-hidden="true">/</span>
+          <span>Emisiuni &amp; Video</span>
+        </nav>
+        <span class="eyebrow">Media &amp; Educație medicală</span>
+        <h1 class="section-heading" id="ep-page-title">Emisiuni TV, YouTube și Facebook Reels</h1>
+        <p class="section-lead">
+          Apariții televizate, discuții practice și recomandări video despre nutriție,
+          imunitate, detoxifiere, aromoterapie și terapii complementare.
+        </p>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top: 2.25rem;">
+      <div class="container">
+        <div class="archive-toolbar">
+          <div class="filter-pills" id="ep-platform-filters" role="tablist" aria-label="Filtrează după platformă">
+            <button type="button" class="pill is-active" data-platform="toate" role="tab" aria-selected="true">Toate</button>
+            <button type="button" class="pill" data-platform="youtube" role="tab" aria-selected="false">YouTube</button>
+            <button type="button" class="pill" data-platform="facebook" role="tab" aria-selected="false">Facebook / Reels</button>
+          </div>
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <label for="ep-search" class="sr-only">Caută emisiuni</label>
+            <input type="search" id="ep-search" placeholder="Caută subiect, emisiune..." autocomplete="off" />
+          </div>
+        </div>
+
+        <p class="archive-count" id="ep-count" aria-live="polite"></p>
+        <div class="episodes-grid" id="ep-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-bottom">
+        <span>© <span id="yr">2026</span> Dr. Ruxandra Constantina. Toate drepturile rezervate.</span>
+        <div class="theme-segmented" role="group" aria-label="Alege tema de afișare">
+          <button type="button" data-set-theme="light">Luminos</button>
+          <button type="button" data-set-theme="dark">Întunecat</button>
+          <button type="button" data-set-theme="contrast">Contrast</button>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Video Modal (YouTube) -->
+  <div class="modal" id="video-modal" aria-hidden="true">
+    <div class="modal__dialog modal__dialog--wide" role="dialog" aria-modal="true" aria-labelledby="video-modal-title">
+      <div class="modal__head">
+        <span class="modal__head-title" id="video-modal-title">Emisiune video</span>
+        <button type="button" class="modal__close" id="video-modal-close" aria-label="Închide fereastra">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+      <div class="modal__body" id="video-modal-body"></div>
+    </div>
+  </div>
+
+  <script src="theme.js"></script>
+  <script src="episodes-data.js"></script>
+  <script>
+    (() => {
+      const episodes = window.SITE_EPISODES || [];
+      let state = { platform: "toate", query: "" };
+      const esc = (s) => String(s || "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+      const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+      const modal = document.getElementById("video-modal");
+      const modalBody = document.getElementById("video-modal-body");
+      const modalTitle = document.getElementById("video-modal-title");
+
+      function openVideo(ep) {
+        modalTitle.textContent = ep.t;
+        modalBody.innerHTML = `
+          <div class="article-video-embed">
+            <iframe src="https://www.youtube.com/embed/${esc(ep.yt)}?autoplay=1" title="${esc(ep.t)}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+          </div>
+          <p style="color:var(--ink-secondary);margin:0.85rem 0 1.25rem;">${esc(ep.desc)}</p>
+          <div class="modal-foot-actions">
+            <span class="platform-badge platform-badge--youtube">YouTube · ${esc(ep.d)}</span>
+            <a href="${esc(ep.u)}" target="_blank" rel="noopener noreferrer" class="btn btn--secondary btn--sm">Deschide pe YouTube ↗</a>
+          </div>`;
+        modal.classList.add("is-open");
+        modal.setAttribute("aria-hidden", "false");
+        document.body.classList.add("modal-open");
+      }
+
+      function closeModal() {
+        modal.classList.remove("is-open");
+        modal.setAttribute("aria-hidden", "true");
+        modalBody.innerHTML = "";
+        document.body.classList.remove("modal-open");
+      }
+
+      document.getElementById("video-modal-close")?.addEventListener("click", closeModal);
+      modal.addEventListener("click", (e) => { if (e.target === modal) closeModal(); });
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
+
+      function badgeFor(ep) {
+        if (ep.p === "facebook-reel") return `<span class="platform-badge platform-badge--facebook">Facebook Reel</span>`;
+        if (ep.p === "facebook-video") return `<span class="platform-badge platform-badge--facebook">Facebook Video</span>`;
+        if (ep.p === "youtube") return `<span class="platform-badge platform-badge--youtube">YouTube</span>`;
+        return `<span class="platform-badge">Video</span>`;
+      }
+
+      function render() {
+        const q = norm(state.query.trim());
+        const list = episodes.filter((ep) => {
+          if (state.platform === "youtube" && ep.p !== "youtube") return false;
+          if (state.platform === "facebook" && !ep.p.startsWith("facebook")) return false;
+          if (!q) return true;
+          return norm([ep.t, ep.desc, ep.c].join(" ")).includes(q);
+        });
+
+        document.getElementById("ep-count").textContent =
+          list.length === 1 ? "1 emisiune afișată" : `${list.length} emisiuni afișate`;
+
+        const grid = document.getElementById("ep-grid");
+        if (!list.length) {
+          grid.innerHTML = `<div class="empty-state"><p style="margin:0;">Nu am găsit emisiuni pentru filtrul ales.</p></div>`;
+          return;
+        }
+
+        grid.innerHTML = list.map((ep, idx) => {
+          const isFb = ep.p.startsWith("facebook");
+          const thumbHtml = ep.thumb
+            ? `<img src="${esc(ep.thumb)}" alt="${esc(ep.t)}" loading="lazy" />`
+            : `<div class="episode-thumb__placeholder ${isFb ? "is-facebook" : ""}">
+                 <span>${isFb ? "Facebook Reel" : "Video TV"}</span>
+               </div>`;
+          const cta = ep.yt
+            ? `<button type="button" class="link-arrow" data-play-idx="${idx}" style="background:none;border:0;padding:0;"><span>Redă aici</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg></button>`
+            : `<a href="${esc(ep.u)}" target="_blank" rel="noopener noreferrer" class="link-arrow"><span>${isFb ? "Deschide pe Facebook" : "Urmărește video"}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg></a>`;
+
+          return `
+            <article class="episode-card episode-card--media">
+              <div class="episode-card__thumb">
+                ${thumbHtml}
+                <span class="episode-thumb__badge">${badgeFor(ep)}</span>
+                ${
+                  ep.yt
+                    ? `<button type="button" class="episode-thumb__play" data-play-idx="${idx}" aria-label="Redă ${esc(ep.t)}"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg></button>`
+                    : `<a href="${esc(ep.u)}" target="_blank" rel="noopener noreferrer" class="episode-thumb__play" aria-label="Deschide ${esc(ep.t)}"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg></a>`
+                }
+              </div>
+              <div class="episode-card__content">
+                <div class="article-meta">
+                  <span class="cat-badge">${esc(ep.c)}</span>
+                  <span>${esc(ep.d)}</span>
+                </div>
+                <h2 class="episode-card__title">${esc(ep.t)}</h2>
+                <p class="episode-card__desc">${esc(ep.desc)}</p>
+                <div class="episode-card__actions">
+                  ${cta}
+                  <a href="${esc(ep.u)}" target="_blank" rel="noopener noreferrer" style="font-size:0.8rem;color:var(--ink-muted);">Link extern ↗</a>
+                </div>
+              </div>
+            </article>`;
+        }).join("");
+
+        grid.querySelectorAll("[data-play-idx]").forEach((btn) => {
+          btn.addEventListener("click", () => openVideo(list[Number(btn.dataset.playIdx)]));
+        });
+      }
+
+      document.querySelectorAll("#ep-platform-filters [data-platform]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.platform = btn.dataset.platform;
+          document.querySelectorAll("#ep-platform-filters [data-platform]").forEach((b) => {
+            b.classList.toggle("is-active", b === btn);
+            b.setAttribute("aria-selected", b === btn ? "true" : "false");
+          });
+          render();
+        });
+      });
+
+      document.getElementById("ep-search")?.addEventListener("input", (e) => {
+        state.query = e.target.value;
+        render();
+      });
+
+      document.getElementById("yr").textContent = String(new Date().getFullYear());
+      render();
+    })();
+  </script>
+</body>
+</html>

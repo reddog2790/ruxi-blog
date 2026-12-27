@@ -10,20 +10,20 @@ display_url: "https://www.ruxandraconstantina.ro"
 media_folder: "assets/uploads"
 public_folder: "/assets/uploads"
 
-# Articolele noi scrise în Decap CMS se salvează în content/posts/*.md
-# Scriptul scripts/build_cms.py le transformă automat în pagini HTML în articol/
-# și actualizează articles-index.js + sitemap.xml la fiecare publicare.
+# Toate articolele (atât cele noi cât și cele 281 importate din Blogspot cu data originală)
+# și toate emisiunile TV / Facebook Reels se editează aici și sunt reconstruite automat
+# de scripts/build_cms.py la fiecare Publish.
 collections:
   - name: "posts"
-    label: "Articole noi"
+    label: "Articole"
     label_singular: "Articol"
-    description: "Scrie și publică articole noi pe site (similar cu Blogspot)."
+    description: "Toate articolele de pe site (noi și vechi, cu data originală). Poți adăuga, edita sau șterge orice articol."
     folder: "content/posts"
     create: true
     slug: "{{year}}-{{month}}-{{slug}}"
     extension: "md"
     format: "frontmatter"
-    summary: "{{title}} — {{date}}"
+    summary: "{{title}} — {{date}} ({{category}})"
     sortable_fields: ["date", "title", "category"]
     fields:
       - label: "Titlu articol"
@@ -39,17 +39,17 @@ collections:
       - label: "Categorie"
         name: "category"
         widget: "select"
-        default: "sanatate-verde"
+        default: "noutati"
         options:
+          - { label: "Noutăți", value: "noutati" }
           - { label: "Sănătate verde", value: "sanatate-verde" }
           - { label: "Farmacia verde", value: "farmacia-verde" }
           - { label: "Prevenție & Imunitate", value: "preventie" }
-          - { label: "Noutăți", value: "noutati" }
       - label: "Imagine de copertă (opțional)"
         name: "image"
         widget: "image"
         required: false
-        hint: "Încarcă o fotografie orizontală (16:9 recomandat)."
+        hint: "Încarcă o fotografie orizontală (16:9 recomandat) sau păstrează URL-ul existent."
       - label: "Rezumat scurt"
         name: "excerpt"
         widget: "text"
@@ -70,6 +70,79 @@ collections:
         name: "body"
         widget: "markdown"
         hint: "Folosește bara de unelte pentru titluri, text îngroșat, liste, linkuri sau imagini."
+      - label: "Timestamp original (nu modifica)"
+        name: "published"
+        widget: "hidden"
+        required: false
+      - label: "Articol din vechiul blog (nu modifica)"
+        name: "legacy"
+        widget: "hidden"
+        required: false
+      - label: "Fișier HTML original (nu modifica)"
+        name: "legacy_file"
+        widget: "hidden"
+        required: false
+      - label: "URL original Blogspot (nu modifica)"
+        name: "legacy_url"
+        widget: "hidden"
+        required: false
+
+  - name: "episodes"
+    label: "Emisiuni & Video"
+    label_singular: "Emisiune / Video"
+    description: "Adaugă sau editează emisiuni TV de pe YouTube, Facebook Reels sau clipuri Facebook."
+    folder: "content/episodes"
+    create: true
+    slug: "{{year}}-{{month}}-{{slug}}"
+    extension: "md"
+    format: "frontmatter"
+    summary: "{{title}} — {{platform}} ({{date}})"
+    sortable_fields: ["date", "title", "platform", "featured"]
+    fields:
+      - label: "Titlu emisiune / video"
+        name: "title"
+        widget: "string"
+        hint: 'Ex: Emisiunea „Numai de bine”'
+      - label: "Data apariției"
+        name: "date"
+        widget: "datetime"
+        date_format: "YYYY-MM-DD"
+        time_format: false
+        format: "YYYY-MM-DD"
+      - label: "Categorie"
+        name: "category"
+        widget: "string"
+        default: "Emisiune TV"
+        hint: "Ex: Emisiune TV, Nutriție, Imunitate, Aromoterapie, Naturopatie"
+      - label: "Platformă"
+        name: "platform"
+        widget: "select"
+        default: "youtube"
+        options:
+          - { label: "YouTube", value: "youtube" }
+          - { label: "Facebook Reel", value: "facebook-reel" }
+          - { label: "Video Facebook", value: "facebook-video" }
+          - { label: "Alt link video", value: "other" }
+      - label: "Link video (YouTube sau Facebook)"
+        name: "url"
+        widget: "string"
+        hint: "Ex: https://www.youtube.com/watch?v=... sau https://www.facebook.com/reel/..."
+      - label: "Descriere scurtă"
+        name: "description"
+        widget: "text"
+        required: false
+        hint: "1–2 propoziții despre subiectul emisiunii."
+      - label: "Imagine previzualizare (opțional)"
+        name: "thumbnail"
+        widget: "image"
+        required: false
+        hint: "Pentru YouTube se preia automat; pentru Facebook poți încărca o poză."
+      - label: "Afișat pe prima pagină"
+        name: "featured"
+        widget: "boolean"
+        default: true
+        required: false
+        hint: "Primele 6 emisiuni bifate apar direct pe prima pagină."
 
   - name: "settings"
     label: "Setări site & Contact"

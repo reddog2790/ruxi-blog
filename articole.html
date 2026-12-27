@@ -202,20 +202,27 @@
             renderList();
           });
         } else {
-          grid.innerHTML = slice.map((p) => `
-            <a class="archive-card" href="${esc(p.u)}">
-              <div class="article-meta">
-                <span class="cat-badge">${esc(p.cl)}</span>
-                <span>${esc(p.r)} min</span>
+          grid.innerHTML = slice.map((p) => {
+            const imgSrc = p.i || "assets/post-integrative.jpg";
+            return `
+            <a class="archive-card archive-card--media" href="${esc(p.u)}">
+              <div class="archive-card__media">
+                <img src="${esc(imgSrc)}" alt="${esc(p.t)}" loading="lazy" onerror="this.onerror=null;this.src='assets/post-integrative.jpg';" />
               </div>
-              <h2 class="archive-card__title">${esc(p.t)}</h2>
-              <p class="archive-card__excerpt">${esc(p.e)}</p>
-              <div class="archive-card__footer">
-                <span>${esc(p.d)}</span>
-                <span class="archive-card__cta">Citește →</span>
+              <div class="archive-card__body">
+                <div class="article-meta">
+                  <span class="cat-badge">${esc(p.cl)}</span>
+                  <span>${esc(p.r)} min</span>
+                </div>
+                <h2 class="archive-card__title">${esc(p.t)}</h2>
+                <p class="archive-card__excerpt">${esc(p.e)}</p>
+                <div class="archive-card__footer">
+                  <span>${esc(p.d)}</span>
+                  <span class="archive-card__cta">Citește →</span>
+                </div>
               </div>
-            </a>
-          `).join("");
+            </a>`;
+          }).join("");
         }
 
         const pag = document.getElementById("archive-pagination");

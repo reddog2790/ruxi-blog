@@ -688,10 +688,11 @@
           const fd = new FormData(form);
           const res = await fetch("/", {
             method: "POST",
+            credentials: "same-origin",
             headers: { "Content-Type": "application/x-www-form-urlencoded" },
             body: new URLSearchParams(fd).toString(),
           });
-          if (!res.ok) throw new Error("HTTP " + res.status);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
           form.reset();
           form.querySelectorAll("[data-consult-type]").forEach((c, i) => c.classList.toggle("is-active", i === 0));
           feedback.style.background = "";
@@ -719,8 +720,18 @@
             }
           });
         }
-      } catch {
-        showErr("A apărut o eroare la trimitere. Te rugăm să folosești butonul WhatsApp sau să suni la 0734 410 417.");
+      } catch (err) {
+        const code = err && err.message ? ` (${err.message})` : "";
+        feedback.classList.add("is-visible");
+        feedback.style.background = "#FDF1EC";
+        feedback.style.borderColor = "#E8B9A6";
+        feedback.style.color = "#7D2D16";
+        feedback.innerHTML = `
+          <strong>Nu s-a putut trimite prin formular${esc(code)}.</strong>
+          Poți trimite instant cererea precompletată pe WhatsApp sau suna la <strong>0734 410 417</strong>:
+          <div style="display:flex; flex-wrap:wrap; gap:0.6rem; margin-top:0.75rem;">
+            <a href="https://wa.me/40734410417?text=${encodeURIComponent(summary)}" target="_blank" rel="noopener noreferrer" class="btn btn--whatsapp btn--sm">Trimite pe WhatsApp</a>
+          </div>`;
       } finally {
         if (submitBtn) submitBtn.disabled = false;
       }

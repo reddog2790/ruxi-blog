@@ -539,21 +539,16 @@
         <div class="form-card reveal">
           <h3 class="form-card__title">Solicită o consultație online</h3>
           <p class="form-card__sub">
-            Trimite cererea direct prin site (notificare pe e-mail) sau deschide instant conversația pe WhatsApp.
+            Completează datele de mai jos și vei fi contactat(ă) pentru confirmarea programării, sau trimite direct pe WhatsApp.
           </p>
 
           <form
             id="booking-form"
             name="consultatii-online"
             method="POST"
-            data-netlify="true"
-            netlify-honeypot="bot-field"
             novalidate
           >
-            <input type="hidden" name="form-name" value="consultatii-online" />
-            <p class="hp-field">
-              <label>Nu completa acest câmp: <input name="bot-field" /></label>
-            </p>
+            <input type="checkbox" name="botcheck" class="hp-field" tabindex="-1" autocomplete="off" />
             <input type="hidden" id="bf-type" name="serviciu" value="Consultație online (apifitoterapie / naturopatie)" />
 
             <div class="form-grid">

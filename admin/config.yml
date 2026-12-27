@@ -180,3 +180,8 @@ collections:
             widget: "string"
             required: false
             hint: "Dacă este completat, apare automat în secțiunea Contact."
+          - label: "Cheie Web3Forms (pentru trimiterea formularului pe e-mail)"
+            name: "web3formsKey"
+            widget: "string"
+            required: false
+            hint: "O cheie gratuită de pe web3forms.com legată de adresa de e-mail care primește cererile."

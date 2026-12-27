@@ -679,37 +679,46 @@
       if (!validate()) return;
 
       const summary = buildMessage();
-      const isNetlify = !["127.0.0.1", "localhost"].includes(window.location.hostname)
-        && !window.location.hostname.endsWith("github.io");
+      const accessKey = (window.SITE_SETTINGS?.web3formsKey || "").trim();
 
       if (submitBtn) submitBtn.disabled = true;
       try {
-        if (isNetlify) {
-          const fd = new FormData(form);
-          const res = await fetch("/", {
+        if (accessKey) {
+          const payload = {
+            access_key: accessKey,
+            subject: `Cerere consultație — ${(form.nume?.value || "").trim()}`,
+            from_name: "Site Dr. Ruxandra Constantina",
+            nume: (form.nume?.value || "").trim(),
+            telefon: (form.telefon?.value || "").trim(),
+            email: (form.email?.value || "").trim(),
+            serviciu: typeInput?.value || "Consultație online",
+            interval: form.interval?.value || "",
+            mesaj: (form.mesaj?.value || "").trim(),
+          };
+          const res = await fetch("https://api.web3forms.com/submit", {
             method: "POST",
-            credentials: "same-origin",
-            headers: { "Content-Type": "application/x-www-form-urlencoded" },
-            body: new URLSearchParams(fd).toString(),
+            headers: { "Content-Type": "application/json", Accept: "application/json" },
+            body: JSON.stringify(payload),
           });
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const dataRes = await res.json().catch(() => ({}));
+          if (!res.ok || !dataRes.success) throw new Error("send_failed");
           form.reset();
           form.querySelectorAll("[data-consult-type]").forEach((c, i) => c.classList.toggle("is-active", i === 0));
           feedback.style.background = "";
           feedback.style.borderColor = "";
           feedback.style.color = "";
           feedback.classList.add("is-visible");
-          feedback.innerHTML = `<strong>Mulțumim! Cererea a fost trimisă cu succes.</strong> Vei fi contactat(ă) în cel mai scurt timp pentru confirmarea programării.`;
+          feedback.innerHTML = `<strong>Mulțumim! Cererea ta a fost trimisă.</strong> Vei fi contactat(ă) în cel mai scurt timp pentru confirmarea programării.`;
         } else {
           feedback.style.background = "";
           feedback.style.borderColor = "";
           feedback.style.color = "";
           feedback.classList.add("is-visible");
           feedback.innerHTML = `
-            <strong>Cererea este gata!</strong> Trimiterea automată pe e-mail (Netlify Forms) funcționează pe domeniul Netlify. Acum poți copia mesajul sau trimite instant pe WhatsApp:
+            <strong>Cererea este pregătită!</strong> Apasă butonul de mai jos pentru a o trimite instant pe WhatsApp sau copiază mesajul:
             <div style="display:flex; flex-wrap:wrap; gap:0.6rem; margin-top:0.85rem;">
-              <button type="button" class="btn btn--secondary btn--sm" id="copy-booking-msg">Copiază mesajul</button>
               <a href="https://wa.me/40734410417?text=${encodeURIComponent(summary)}" target="_blank" rel="noopener noreferrer" class="btn btn--whatsapp btn--sm">Trimite pe WhatsApp</a>
+              <button type="button" class="btn btn--secondary btn--sm" id="copy-booking-msg">Copiază mesajul</button>
             </div>`;
           feedback.querySelector("#copy-booking-msg")?.addEventListener("click", async () => {
             try {
@@ -720,15 +729,14 @@
             }
           });
         }
-      } catch (err) {
-        const code = err && err.message ? ` (${err.message})` : "";
+      } catch {
         feedback.classList.add("is-visible");
         feedback.style.background = "#FDF1EC";
         feedback.style.borderColor = "#E8B9A6";
         feedback.style.color = "#7D2D16";
         feedback.innerHTML = `
-          <strong>Nu s-a putut trimite prin formular${esc(code)}.</strong>
-          Poți trimite instant cererea precompletată pe WhatsApp sau suna la <strong>0734 410 417</strong>:
+          <strong>Nu am putut trimite cererea momentan.</strong>
+          O poți trimite instant pe WhatsApp sau ne poți suna la <strong>0734 410 417</strong>:
           <div style="display:flex; flex-wrap:wrap; gap:0.6rem; margin-top:0.75rem;">
             <a href="https://wa.me/40734410417?text=${encodeURIComponent(summary)}" target="_blank" rel="noopener noreferrer" class="btn btn--whatsapp btn--sm">Trimite pe WhatsApp</a>
           </div>`;

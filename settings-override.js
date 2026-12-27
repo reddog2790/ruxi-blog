@@ -5,5 +5,6 @@ window.SITE_SETTINGS = {
   "cabinetSchedule": "",
   "clinicPhone": "021 9637",
   "clinicSchedule": "",
-  "contactEmail": ""
+  "contactEmail": "",
+  "web3formsKey": ""
 };
